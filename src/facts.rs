@@ -479,12 +479,18 @@ impl Facts {
         }
     }
 
-    pub fn status_color(&self) -> &'static str {
+    /// The status as a tint name the HTML subset knows, never a hex colour.
+    ///
+    /// Was `status_color` returning `#30d158` and friends. The descriptor
+    /// grammar took an interpolated hex fill; the subset takes `tint="green"`
+    /// and resolves it per theme, so this package no longer picks a hue that
+    /// is the same in light mode as in dark.
+    pub fn status_tint(&self) -> &'static str {
         match self.status_label() {
-            "Ready" => "#30d158",
-            "Needs setup" => "#ff9f0a",
-            "Unreachable" | "No virtualisation" => "#ff453a",
-            _ => "#98989d",
+            "Ready" => "green",
+            "Needs setup" => "amber",
+            "Unreachable" | "No virtualisation" => "red",
+            _ => "gray",
         }
     }
 }
@@ -1340,7 +1346,7 @@ mod tests {
         let f = probe_blank(&Host::Local);
         assert!(!f.reachable);
         assert_eq!(f.status_label(), "Unreachable");
-        assert_eq!(f.status_color(), "#ff453a");
+        assert_eq!(f.status_tint(), "red");
     }
 
     /// Arbitrary shell must never reach the privileged path. The wrapper's

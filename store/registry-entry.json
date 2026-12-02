@@ -113,6 +113,159 @@
     "default_enabled": false,
     "ui": {
       "spaces": {
+        "actions": {
+          "applyStep": {
+            "body": {
+              "step": "{args.step}"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/host/apply",
+            "refresh": "reload"
+          },
+          "applyStepBoot": {
+            "confirm": {
+              "body": {
+                "step": "{args.step}"
+              },
+              "method": "POST",
+              "path": "/p/spaces/api/host/apply",
+              "refresh": "reload"
+            },
+            "confirmLabel": "Write it",
+            "destructive": true,
+            "kind": "confirm",
+            "message": "This edits what the host loads at boot. A backup of the boot configuration is written first, and any fallback entry is left untouched so there is a way back. The change takes effect on the next reboot — nothing restarts now.",
+            "title": "Change how this host boots?"
+          },
+          "clearSearch": {
+            "key": "query",
+            "kind": "setState",
+            "value": ""
+          },
+          "copyCommand": {
+            "kind": "copyText",
+            "text": "{args.text}"
+          },
+          "createSpace": {
+            "body": {
+              "disk_gb": "{form.disk_gb}",
+              "family": "{form.family}",
+              "gpu": "{form.gpu}",
+              "memory_mb": "{form.memory_mb}",
+              "name": "{form.name}",
+              "os": "{form.os}",
+              "product_key": "{form.product_key}",
+              "vcpus": "{form.vcpus}"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/spaces",
+            "refresh": "reload",
+            "setStateFromResponse": {
+              "pair_code": "pairing_code"
+            },
+            "then": [
+              {
+                "key": "creating",
+                "kind": "setState",
+                "value": ""
+              },
+              {
+                "method": "POST",
+                "path": "/api/satellite-pair/{pair_code}/approve",
+                "refresh": "none"
+              }
+            ]
+          },
+          "deleteSpace": {
+            "confirm": {
+              "method": "DELETE",
+              "path": "/p/spaces/api/spaces/{args.name}",
+              "refresh": "reload"
+            },
+            "confirmLabel": "Delete",
+            "destructive": true,
+            "kind": "confirm",
+            "message": "Removes the machine's definition. Its disk is kept under /var/lib/leo-spaces/disks, so what was installed on it is not lost.",
+            "title": "Delete “{args.name}”?"
+          },
+          "fetchIso": {
+            "body": {
+              "os": "{args.os}"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/host/fetch-iso",
+            "refresh": "reload"
+          },
+          "forceOffSpace": {
+            "confirm": {
+              "body": {
+                "action": "force_off"
+              },
+              "method": "POST",
+              "path": "/p/spaces/api/spaces/{args.name}/control",
+              "refresh": "reload"
+            },
+            "confirmLabel": "Force off",
+            "destructive": true,
+            "kind": "confirm",
+            "message": "Cuts the power without telling the guest. Unsaved work is lost, and a guest writing to disk can be left with a damaged filesystem. Use Shut down unless it has stopped responding.",
+            "title": "Force “{args.name}” off?"
+          },
+          "importIso": {
+            "body": {
+              "os": "{args.os}"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/host/import-iso",
+            "refresh": "reload"
+          },
+          "openConsole": {
+            "key": "console.name",
+            "kind": "setState",
+            "value": "{args.name}"
+          },
+          "openConsoleWindow": {
+            "kind": "openWindow",
+            "label": "{args.name}",
+            "route": "/p/spaces/console/{args.name}"
+          },
+          "restartSpace": {
+            "body": {
+              "action": "reboot"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/spaces/{args.name}/control",
+            "refresh": "reload"
+          },
+          "shutdownSpace": {
+            "body": {
+              "action": "shutdown"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/spaces/{args.name}/control",
+            "refresh": "reload"
+          },
+          "startCreating": [
+            {
+              "key": "form.name",
+              "kind": "setState",
+              "value": ""
+            },
+            {
+              "key": "creating",
+              "kind": "setState",
+              "value": "1"
+            }
+          ],
+          "startSpace": {
+            "body": {
+              "action": "start"
+            },
+            "method": "POST",
+            "path": "/p/spaces/api/spaces/{args.name}/control",
+            "refresh": "reload"
+          }
+        },
         "addressableState": [
           "tab",
           "console.name"
@@ -127,894 +280,9 @@
             "Can the GPU be passed through?"
           ]
         },
-        "body": {
-          "align": "top",
-          "children": [
-            {
-              "children": [
-                {
-                  "children": [
-                    {
-                      "align": "leading",
-                      "children": [
-                        {
-                          "kind": "text",
-                          "style": "section-label",
-                          "value": "HYPERVISOR"
-                        },
-                        {
-                          "align": "center",
-                          "children": [
-                            {
-                              "colorFrom": "host_status_color",
-                              "kind": "dot",
-                              "size": 8
-                            },
-                            {
-                              "bind": "host_status_label",
-                              "kind": "text",
-                              "style": "headline"
-                            }
-                          ],
-                          "kind": "hstack",
-                          "spacing": 8
-                        },
-                        {
-                          "bind": "host_label",
-                          "color": "secondary",
-                          "hideWhenEmpty": true,
-                          "kind": "text",
-                          "lines": 1,
-                          "style": "mono"
-                        }
-                      ],
-                      "kind": "vstack",
-                      "paddingV": 6,
-                      "spacing": 5
-                    },
-                    {
-                      "children": [
-                        {
-                          "kind": "text",
-                          "style": "section-label",
-                          "value": "MACHINES"
-                        }
-                      ],
-                      "kind": "hstack",
-                      "paddingTop": 14
-                    },
-                    {
-                      "kind": "searchField",
-                      "placeholder": "Search",
-                      "stateKey": "query",
-                      "width": 196
-                    },
-                    {
-                      "countBind": "space_count",
-                      "icon": "macwindow",
-                      "kind": "selectRow",
-                      "label": "Spaces",
-                      "stateKey": "tab",
-                      "value": "spaces"
-                    },
-                    {
-                      "countBind": "setup_count",
-                      "icon": "gearshape",
-                      "kind": "selectRow",
-                      "label": "Settings",
-                      "stateKey": "tab",
-                      "value": "settings"
-                    },
-                    {
-                      "a11yLabel": "Make a new space",
-                      "action": [
-                        {
-                          "key": "form.name",
-                          "kind": "setState",
-                          "value": ""
-                        },
-                        {
-                          "key": "creating",
-                          "kind": "setState",
-                          "value": true
-                        }
-                      ],
-                      "icon": "plus",
-                      "kind": "button",
-                      "label": "New space",
-                      "variant": "rail"
-                    },
-                    {
-                      "kind": "spacer"
-                    }
-                  ],
-                  "kind": "panel",
-                  "label": "",
-                  "padding": 10,
-                  "rung": "rail",
-                  "spacing": 2
-                }
-              ],
-              "kind": "vstack",
-              "spacing": 0,
-              "width": 216
-            },
-            {
-              "children": [
-                {
-                  "children": [
-                    {
-                      "bind": "rows",
-                      "empty": {
-                        "icon": "macwindow",
-                        "kind": "emptyState",
-                        "message": "New space, in the rail, makes one: pick the operating system, the size and a GPU. Or ask Leo “make a Windows Server space with 8 cores and 16 GB”.",
-                        "title": "No spaces yet"
-                      },
-                      "filter": {
-                        "equalsState": "tab",
-                        "field": "tab",
-                        "search": "query",
-                        "searchFields": [
-                          "title",
-                          "subtitle",
-                          "trailing"
-                        ]
-                      },
-                      "item": {
-                        "card": true,
-                        "children": [
-                          {
-                            "children": [
-                              {
-                                "corner": 10,
-                                "fill": "{art_color}",
-                                "kind": "tile",
-                                "label": ""
-                              },
-                              {
-                                "align": "leading",
-                                "children": [
-                                  {
-                                    "align": "center",
-                                    "children": [
-                                      {
-                                        "bind": "os_chip",
-                                        "hideWhenEmpty": true,
-                                        "kind": "badge",
-                                        "tint": "surface"
-                                      },
-                                      {
-                                        "kind": "spacer"
-                                      },
-                                      {
-                                        "colorFrom": "state_color",
-                                        "kind": "dot",
-                                        "size": 8
-                                      },
-                                      {
-                                        "bind": "badge",
-                                        "colorFrom": "state_color",
-                                        "kind": "text",
-                                        "lines": 1,
-                                        "style": "caption"
-                                      }
-                                    ],
-                                    "kind": "hstack",
-                                    "spacing": 8
-                                  },
-                                  {
-                                    "kind": "spacer"
-                                  },
-                                  {
-                                    "children": [
-                                      {
-                                        "kind": "spacer"
-                                      },
-                                      {
-                                        "bind": "os_symbol",
-                                        "color": "whiteMuted",
-                                        "kind": "icon",
-                                        "size": 56
-                                      },
-                                      {
-                                        "kind": "spacer"
-                                      }
-                                    ],
-                                    "kind": "hstack"
-                                  },
-                                  {
-                                    "kind": "spacer"
-                                  },
-                                  {
-                                    "bind": "title",
-                                    "color": "white",
-                                    "kind": "text",
-                                    "lines": 1,
-                                    "style": "headline"
-                                  },
-                                  {
-                                    "bind": "subtitle",
-                                    "color": "whiteMuted",
-                                    "hideWhenEmpty": true,
-                                    "kind": "text",
-                                    "lines": 1,
-                                    "style": "caption"
-                                  }
-                                ],
-                                "fill": true,
-                                "kind": "vstack",
-                                "padding": 14,
-                                "spacing": 0
-                              }
-                            ],
-                            "kind": "zstack"
-                          },
-                          {
-                            "align": "leading",
-                            "children": [
-                              {
-                                "align": "center",
-                                "children": [
-                                  {
-                                    "bind": "trailing",
-                                    "color": "secondary",
-                                    "hideWhenEmpty": true,
-                                    "kind": "text",
-                                    "lines": 1,
-                                    "style": "mono"
-                                  },
-                                  {
-                                    "kind": "spacer"
-                                  },
-                                  {
-                                    "bind": "gpu_chip",
-                                    "color": "muted",
-                                    "hideWhenEmpty": true,
-                                    "kind": "text",
-                                    "lines": 1,
-                                    "style": "caption"
-                                  }
-                                ],
-                                "kind": "hstack",
-                                "spacing": 8
-                              },
-                              {
-                                "bind": "admin_line",
-                                "color": "muted",
-                                "hideWhenEmpty": true,
-                                "kind": "text",
-                                "lines": 1,
-                                "style": "mono"
-                              }
-                            ],
-                            "kind": "vstack",
-                            "paddingH": 14,
-                            "paddingV": 11,
-                            "spacing": 3
-                          }
-                        ],
-                        "kind": "vstack",
-                        "padding": 0,
-                        "spacing": 0,
-                        "tap": {
-                          "key": "console.name",
-                          "kind": "setState",
-                          "value": "{title}"
-                        }
-                      },
-                      "kind": "grid",
-                      "minWidth": 320,
-                      "spacing": 12,
-                      "swipeActions": {
-                        "trailing": [
-                          {
-                            "action": {
-                              "key": "console.name",
-                              "kind": "setState",
-                              "value": "{title}"
-                            },
-                            "icon": "display",
-                            "label": "Open screen",
-                            "visibleWhen": {
-                              "equals": "1",
-                              "field": "has_console"
-                            }
-                          },
-                          {
-                            "action": {
-                              "kind": "openWindow",
-                              "label": "{title}",
-                              "route": "/p/spaces/console/{title}"
-                            },
-                            "icon": "macwindow.on.rectangle",
-                            "label": "Open in window",
-                            "visibleWhen": {
-                              "equals": "1",
-                              "field": "has_console"
-                            }
-                          },
-                          {
-                            "action": {
-                              "body": {
-                                "action": "start"
-                              },
-                              "method": "POST",
-                              "path": "/p/spaces/api/spaces/{title}/control",
-                              "refresh": "reload"
-                            },
-                            "icon": "play",
-                            "label": "Start",
-                            "visibleWhen": {
-                              "equals": "off",
-                              "field": "running"
-                            }
-                          },
-                          {
-                            "action": {
-                              "body": {
-                                "action": "shutdown"
-                              },
-                              "method": "POST",
-                              "path": "/p/spaces/api/spaces/{title}/control",
-                              "refresh": "reload"
-                            },
-                            "icon": "power",
-                            "label": "Shut down",
-                            "visibleWhen": {
-                              "equals": "on",
-                              "field": "running"
-                            }
-                          },
-                          {
-                            "action": {
-                              "body": {
-                                "action": "reboot"
-                              },
-                              "method": "POST",
-                              "path": "/p/spaces/api/spaces/{title}/control",
-                              "refresh": "reload"
-                            },
-                            "icon": "arrow.clockwise",
-                            "label": "Restart",
-                            "visibleWhen": {
-                              "equals": "on",
-                              "field": "running"
-                            }
-                          },
-                          {
-                            "action": {
-                              "confirm": {
-                                "body": {
-                                  "action": "force_off"
-                                },
-                                "method": "POST",
-                                "path": "/p/spaces/api/spaces/{title}/control",
-                                "refresh": "reload"
-                              },
-                              "confirmLabel": "Force off",
-                              "destructive": true,
-                              "kind": "confirm",
-                              "message": "Cuts the power without telling the guest. Unsaved work is lost, and a guest writing to disk can be left with a damaged filesystem. Use Shut down unless it has stopped responding.",
-                              "title": "Force “{title}” off?"
-                            },
-                            "icon": "bolt.slash",
-                            "label": "Force off",
-                            "tint": "error",
-                            "visibleWhen": {
-                              "equals": "on",
-                              "field": "running"
-                            }
-                          },
-                          {
-                            "action": {
-                              "confirm": {
-                                "method": "DELETE",
-                                "path": "/p/spaces/api/spaces/{title}",
-                                "refresh": "reload"
-                              },
-                              "confirmLabel": "Delete",
-                              "destructive": true,
-                              "kind": "confirm",
-                              "message": "Removes the machine's definition. Its disk is kept under /var/lib/leo-spaces/disks, so what was installed on it is not lost.",
-                              "title": "Delete “{title}”?"
-                            },
-                            "icon": "trash",
-                            "label": "Delete",
-                            "tint": "error",
-                            "visibleWhen": {
-                              "equals": "off",
-                              "field": "running"
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ],
-                  "kind": "panel",
-                  "label": "Spaces",
-                  "padding": 12,
-                  "trailing": {
-                    "bind": "space_count_label",
-                    "color": "muted",
-                    "hideWhenEmpty": true,
-                    "kind": "text",
-                    "style": "caption"
-                  },
-                  "visibleWhen": {
-                    "equals": "",
-                    "state": "console.name"
-                  }
-                },
-                {
-                  "children": [
-                    {
-                      "align": "center",
-                      "children": [
-                        {
-                          "a11yLabel": "Back to the board",
-                          "action": {
-                            "key": "console.name",
-                            "kind": "setState",
-                            "value": ""
-                          },
-                          "icon": "chevron.left",
-                          "kind": "button",
-                          "label": "Spaces",
-                          "variant": "pill"
-                        },
-                        {
-                          "kind": "spacer"
-                        },
-                        {
-                          "a11yLabel": "Open this screen in its own window",
-                          "action": {
-                            "kind": "openWindow",
-                            "label": "{console.name}",
-                            "route": "/p/spaces/console/{console.name}"
-                          },
-                          "icon": "macwindow.on.rectangle",
-                          "kind": "button",
-                          "label": "Open in window",
-                          "variant": "pill"
-                        }
-                      ],
-                      "kind": "hstack",
-                      "paddingH": 12,
-                      "paddingV": 10,
-                      "spacing": 10
-                    },
-                    {
-                      "fallback": {
-                        "icon": "display",
-                        "kind": "emptyState",
-                        "message": "This client can’t draw a remote screen in place. Open in window shows it in its own panel.",
-                        "title": "No screen here"
-                      },
-                      "kind": "native",
-                      "props": {
-                        "route": "/p/spaces/console/{console.name}"
-                      },
-                      "ref": "webPane"
-                    }
-                  ],
-                  "kind": "panel",
-                  "label": "",
-                  "padding": 0,
-                  "scroll": false,
-                  "spacing": 0,
-                  "visibleWhen": {
-                    "nonEmpty": true,
-                    "state": "console.name"
-                  }
-                }
-              ],
-              "fill": true,
-              "kind": "vstack",
-              "spacing": 0,
-              "visibleWhen": {
-                "equals": "spaces",
-                "state": "tab"
-              }
-            },
-            {
-              "children": [
-                {
-                  "children": [
-                    {
-                      "bind": "setup_rows",
-                      "item": {
-                        "align": "center",
-                        "children": [
-                          {
-                            "colorFrom": "state_color",
-                            "kind": "dot",
-                            "size": 7
-                          },
-                          {
-                            "align": "leading",
-                            "children": [
-                              {
-                                "align": "center",
-                                "children": [
-                                  {
-                                    "bind": "title",
-                                    "kind": "text",
-                                    "lines": 1,
-                                    "style": "headline"
-                                  },
-                                  {
-                                    "bind": "badge",
-                                    "hideWhenEmpty": true,
-                                    "kind": "badge",
-                                    "tintFrom": "badge_color"
-                                  }
-                                ],
-                                "kind": "hstack",
-                                "spacing": 7
-                              },
-                              {
-                                "bind": "subtitle",
-                                "color": "secondary",
-                                "hideWhenEmpty": true,
-                                "kind": "text",
-                                "lines": 2,
-                                "style": "caption",
-                                "wrap": true
-                              }
-                            ],
-                            "kind": "vstack",
-                            "spacing": 2
-                          },
-                          {
-                            "kind": "spacer"
-                          },
-                          {
-                            "bind": "trailing",
-                            "color": "secondary",
-                            "hideWhenEmpty": true,
-                            "kind": "text",
-                            "style": "mono"
-                          },
-                          {
-                            "a11yLabel": "Copy the command this step would run",
-                            "action": {
-                              "kind": "copyText",
-                              "text": "{command}"
-                            },
-                            "icon": "doc.on.doc",
-                            "kind": "button",
-                            "label": "Copy command",
-                            "variant": "icon",
-                            "visibleWhen": {
-                              "equals": "1",
-                              "field": "copy_only"
-                            }
-                          },
-                          {
-                            "action": {
-                              "body": {
-                                "step": "{id}"
-                              },
-                              "method": "POST",
-                              "path": "/p/spaces/api/host/apply",
-                              "refresh": "reload"
-                            },
-                            "kind": "button",
-                            "label": "Apply",
-                            "variant": "pill",
-                            "visibleWhen": {
-                              "equals": "direct",
-                              "field": "apply_mode"
-                            }
-                          },
-                          {
-                            "action": {
-                              "confirm": {
-                                "body": {
-                                  "step": "{id}"
-                                },
-                                "method": "POST",
-                                "path": "/p/spaces/api/host/apply",
-                                "refresh": "reload"
-                              },
-                              "confirmLabel": "Write it",
-                              "destructive": true,
-                              "kind": "confirm",
-                              "message": "This edits what the host loads at boot. A backup of the boot configuration is written first, and any fallback entry is left untouched so there is a way back. The change takes effect on the next reboot — nothing restarts now.",
-                              "title": "Change how this host boots?"
-                            },
-                            "kind": "button",
-                            "label": "Apply",
-                            "variant": "pill",
-                            "visibleWhen": {
-                              "equals": "boot",
-                              "field": "apply_mode"
-                            }
-                          }
-                        ],
-                        "kind": "hstack",
-                        "paddingV": 7,
-                        "spacing": 10
-                      },
-                      "kind": "list",
-                      "spacing": 0
-                    }
-                  ],
-                  "kind": "panel",
-                  "label": "Host setup",
-                  "spacing": 4
-                },
-                {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "bind": "host_facts",
-                          "item": {
-                            "align": "center",
-                            "children": [
-                              {
-                                "bind": "label",
-                                "kind": "text",
-                                "style": "caption"
-                              },
-                              {
-                                "kind": "spacer"
-                              },
-                              {
-                                "bind": "value",
-                                "kind": "text",
-                                "lines": 1,
-                                "style": "mono"
-                              }
-                            ],
-                            "kind": "hstack",
-                            "spacing": 8
-                          },
-                          "kind": "list",
-                          "spacing": 6
-                        },
-                        {
-                          "bind": "unreachable_reason",
-                          "color": "muted",
-                          "hideWhenEmpty": true,
-                          "kind": "text",
-                          "style": "caption",
-                          "wrap": true
-                        }
-                      ],
-                      "fillHeight": false,
-                      "kind": "panel",
-                      "label": "Host",
-                      "scroll": false,
-                      "spacing": 4
-                    },
-                    {
-                      "children": [
-                        {
-                          "bind": "gpu_rows",
-                          "item": {
-                            "align": "center",
-                            "children": [
-                              {
-                                "colorFrom": "state_color",
-                                "kind": "dot",
-                                "size": 7
-                              },
-                              {
-                                "align": "leading",
-                                "children": [
-                                  {
-                                    "align": "center",
-                                    "children": [
-                                      {
-                                        "bind": "title",
-                                        "kind": "text",
-                                        "lines": 1,
-                                        "style": "headline"
-                                      },
-                                      {
-                                        "bind": "badge",
-                                        "hideWhenEmpty": true,
-                                        "kind": "badge",
-                                        "tintFrom": "badge_color"
-                                      }
-                                    ],
-                                    "kind": "hstack",
-                                    "spacing": 7
-                                  },
-                                  {
-                                    "bind": "subtitle",
-                                    "color": "secondary",
-                                    "hideWhenEmpty": true,
-                                    "kind": "text",
-                                    "lines": 2,
-                                    "style": "caption",
-                                    "wrap": true
-                                  }
-                                ],
-                                "kind": "vstack",
-                                "spacing": 2
-                              },
-                              {
-                                "kind": "spacer"
-                              },
-                              {
-                                "bind": "trailing",
-                                "color": "secondary",
-                                "hideWhenEmpty": true,
-                                "kind": "text",
-                                "style": "mono"
-                              }
-                            ],
-                            "kind": "hstack",
-                            "paddingV": 7,
-                            "spacing": 10
-                          },
-                          "kind": "list",
-                          "spacing": 0
-                        },
-                        {
-                          "icon": "cpu",
-                          "kind": "emptyState",
-                          "message": "Nothing on the PCI bus reports itself as a display adapter.",
-                          "title": "No graphics devices",
-                          "visibleWhen": {
-                            "equals": "0",
-                            "field": "has_gpus"
-                          }
-                        }
-                      ],
-                      "kind": "panel",
-                      "label": "Graphics",
-                      "spacing": 4
-                    }
-                  ],
-                  "kind": "vstack",
-                  "spacing": 12
-                },
-                {
-                  "children": [
-                    {
-                      "bind": "installer_hint",
-                      "color": "muted",
-                      "kind": "text",
-                      "style": "caption",
-                      "wrap": true
-                    },
-                    {
-                      "bind": "installer_rows",
-                      "item": {
-                        "align": "center",
-                        "children": [
-                          {
-                            "colorFrom": "state_color",
-                            "kind": "dot",
-                            "size": 7
-                          },
-                          {
-                            "align": "leading",
-                            "children": [
-                              {
-                                "align": "center",
-                                "children": [
-                                  {
-                                    "bind": "title",
-                                    "kind": "text",
-                                    "lines": 1,
-                                    "style": "headline"
-                                  },
-                                  {
-                                    "bind": "badge",
-                                    "hideWhenEmpty": true,
-                                    "kind": "badge",
-                                    "tintFrom": "badge_color"
-                                  }
-                                ],
-                                "kind": "hstack",
-                                "spacing": 7
-                              },
-                              {
-                                "bind": "subtitle",
-                                "color": "secondary",
-                                "hideWhenEmpty": true,
-                                "kind": "text",
-                                "lines": 2,
-                                "style": "caption",
-                                "wrap": true
-                              }
-                            ],
-                            "kind": "vstack",
-                            "spacing": 2
-                          },
-                          {
-                            "kind": "spacer"
-                          },
-                          {
-                            "bind": "trailing",
-                            "color": "secondary",
-                            "hideWhenEmpty": true,
-                            "kind": "text",
-                            "style": "mono"
-                          },
-                          {
-                            "a11yLabel": "Copy where the image goes",
-                            "action": {
-                              "kind": "copyText",
-                              "text": "{path}"
-                            },
-                            "icon": "doc.on.doc",
-                            "kind": "button",
-                            "label": "Copy path",
-                            "variant": "icon",
-                            "visibleWhen": {
-                              "equals": "1",
-                              "field": "bring"
-                            }
-                          },
-                          {
-                            "action": {
-                              "body": {
-                                "os": "{id}"
-                              },
-                              "method": "POST",
-                              "path": "/p/spaces/api/host/import-iso",
-                              "refresh": "reload"
-                            },
-                            "kind": "button",
-                            "label": "Import",
-                            "variant": "pill",
-                            "visibleWhen": {
-                              "equals": "1",
-                              "field": "staged"
-                            }
-                          },
-                          {
-                            "action": {
-                              "body": {
-                                "os": "{id}"
-                              },
-                              "method": "POST",
-                              "path": "/p/spaces/api/host/fetch-iso",
-                              "refresh": "reload"
-                            },
-                            "kind": "button",
-                            "label": "Download",
-                            "variant": "pill",
-                            "visibleWhen": {
-                              "equals": "1",
-                              "field": "can_fetch"
-                            }
-                          }
-                        ],
-                        "kind": "hstack",
-                        "paddingV": 7,
-                        "spacing": 10
-                      },
-                      "kind": "list",
-                      "spacing": 0
-                    }
-                  ],
-                  "kind": "panel",
-                  "label": "Installers",
-                  "spacing": 4
-                }
-              ],
-              "fill": true,
-              "kind": "hstack",
-              "spacing": 12,
-              "visibleWhen": {
-                "equals": "settings",
-                "state": "tab"
-              }
-            }
-          ],
-          "fill": true,
-          "kind": "hstack",
-          "padding": 12,
-          "spacing": 12
-        },
+        "dataParams": [
+          "query"
+        ],
         "ephemeralState": [
           "creating",
           "form.name",
@@ -1028,224 +296,8 @@
           "pair_code"
         ],
         "hideTitle": true,
-        "kind": "screen",
-        "noScrollState": "fills",
-        "noScrollStates": [
-          "fills"
-        ],
-        "sheet": {
-          "fields": [
-            {
-              "kind": "textField",
-              "label": "Name",
-              "placeholder": "win-cad — letters, digits and dashes",
-              "stateKey": "form.name"
-            },
-            {
-              "kind": "text",
-              "paddingTop": 6,
-              "style": "section-label",
-              "value": "OPERATING SYSTEM"
-            },
-            {
-              "kind": "segmented",
-              "options": [
-                {
-                  "label": "Windows",
-                  "value": "windows"
-                },
-                {
-                  "label": "Linux",
-                  "value": "linux"
-                },
-                {
-                  "label": "BSD",
-                  "value": "bsd"
-                }
-              ],
-              "stateKey": "form.family"
-            },
-            {
-              "bind": "os_catalog",
-              "filter": {
-                "equalsState": "form.family",
-                "field": "family"
-              },
-              "item": {
-                "countBind": "standing_label",
-                "kind": "selectRow",
-                "label": "{label}",
-                "stateKey": "form.os",
-                "value": "{id}"
-              },
-              "kind": "list",
-              "spacing": 2
-            },
-            {
-              "color": "muted",
-              "kind": "text",
-              "style": "caption",
-              "value": "Windows Server allows several interactive sessions at once, so several agents can each drive their own desktop on one guest; Windows 10 and 11 allow one. Server installs as evaluation media, and your key afterwards makes it the full edition.",
-              "visibleWhen": {
-                "equals": "windows",
-                "state": "form.family"
-              },
-              "wrap": true
-            },
-            {
-              "kind": "textField",
-              "label": "Windows product key (optional)",
-              "placeholder": "Blank: installs with a generic key, activate later",
-              "stateKey": "form.product_key",
-              "visibleWhen": {
-                "equals": "windows",
-                "state": "form.family"
-              }
-            },
-            {
-              "kind": "text",
-              "paddingTop": 6,
-              "style": "section-label",
-              "value": "SIZE"
-            },
-            {
-              "kind": "segmented",
-              "options": [
-                {
-                  "label": "4 cores",
-                  "value": "4"
-                },
-                {
-                  "label": "8 cores",
-                  "value": "8"
-                },
-                {
-                  "label": "16 cores",
-                  "value": "16"
-                },
-                {
-                  "label": "24 cores",
-                  "value": "24"
-                }
-              ],
-              "stateKey": "form.vcpus"
-            },
-            {
-              "kind": "segmented",
-              "options": [
-                {
-                  "label": "8 GB",
-                  "value": "8192"
-                },
-                {
-                  "label": "16 GB",
-                  "value": "16384"
-                },
-                {
-                  "label": "32 GB",
-                  "value": "32768"
-                },
-                {
-                  "label": "64 GB",
-                  "value": "65536"
-                }
-              ],
-              "stateKey": "form.memory_mb"
-            },
-            {
-              "kind": "segmented",
-              "options": [
-                {
-                  "label": "60 GB disk",
-                  "value": "60"
-                },
-                {
-                  "label": "120 GB disk",
-                  "value": "120"
-                },
-                {
-                  "label": "250 GB disk",
-                  "value": "250"
-                },
-                {
-                  "label": "500 GB disk",
-                  "value": "500"
-                }
-              ],
-              "stateKey": "form.disk_gb"
-            },
-            {
-              "kind": "text",
-              "paddingTop": 6,
-              "style": "section-label",
-              "value": "GRAPHICS"
-            },
-            {
-              "bind": "gpu_choices",
-              "item": {
-                "countBind": "note",
-                "kind": "selectRow",
-                "label": "{label}",
-                "stateKey": "form.gpu",
-                "value": "{address}"
-              },
-              "kind": "list",
-              "spacing": 2
-            }
-          ],
-          "presentedWhen": "creating",
-          "submit": {
-            "action": {
-              "body": {
-                "disk_gb": "{form.disk_gb}",
-                "family": "{form.family}",
-                "gpu": "{form.gpu}",
-                "memory_mb": "{form.memory_mb}",
-                "name": "{form.name}",
-                "os": "{form.os}",
-                "product_key": "{form.product_key}",
-                "vcpus": "{form.vcpus}"
-              },
-              "method": "POST",
-              "path": "/p/spaces/api/spaces",
-              "refresh": "reload",
-              "setStateFromResponse": {
-                "pair_code": "pairing_code"
-              },
-              "then": [
-                {
-                  "key": "creating",
-                  "kind": "setState",
-                  "value": false
-                },
-                {
-                  "method": "POST",
-                  "path": "/api/satellite-pair/{pair_code}/approve",
-                  "refresh": "none"
-                }
-              ]
-            },
-            "label": "Create"
-          },
-          "title": "New space",
-          "width": 560
-        },
-        "state": {
-          "console.name": "",
-          "creating": false,
-          "fills": "on",
-          "form.disk_gb": "120",
-          "form.family": "windows",
-          "form.gpu": "",
-          "form.memory_mb": "16384",
-          "form.name": "",
-          "form.os": "win2k22",
-          "form.product_key": "",
-          "form.vcpus": "8",
-          "pair_code": "",
-          "query": "",
-          "tab": "spaces"
-        },
+        "html": "<!-- Spaces: every machine on the host, and the host that runs them.\n\n     THE SHAPE IS LEOCODE'S, which is the standard every Mac surface is held\n     to: a rail of doors, and beside it whichever face the rail has picked.\n     **Spaces** is the day-to-day board with one machine's screen in its\n     place. **Settings** is the host — its setup steps, what it is, its\n     graphics devices and the installer images it holds. Two faces, because\n     the one-sentence test fails with \"and\": running machines is one subject,\n     and making the host able to run them is another.\n\n     THE ROOT PAINTS NOTHING, on purpose — the same rule leo-code's page\n     states. This is a page of several panes, so the root is transparent and\n     each pane is its own `rounded-xl bg-canvas` with the wallpaper showing\n     between them. `bg-surface` / `bg-elevated` inside a pane is a card.\n\n     THERE IS NO SHEET. Making a space was a presented sheet; the subset has\n     no such element, so it is a form where the thing it acts on is — in the\n     board's place, with the rail still beside it so leaving is one press on\n     something already on screen rather than a dismiss gesture.\n\n     NOTHING CLAIMS ANYTHING BEFORE THE FIRST PAYLOAD. `loaded` gates every\n     statement about the host; until it arrives only a skeleton draws. The\n     host probe is a live SSH round trip that can take seconds, and a page\n     that says \"no spaces yet\" while it is in flight is saying something\n     false about somebody's machines.\n\n     COLOUR IS A ROLE OR A TINT, never a hue written here. The six hex\n     constants this page used to carry are gone; `build_data` hands each row\n     a `tint` name from the spec's vocabulary and the row wears `bg-tint`,\n     `bg-tint-wash` and `text-tint`. -->\n<div id=\"spaces\" subset=\"11\"\n     state=\"tab=spaces query= console.name= creating= form.name= form.family=windows form.os=win2k22 form.vcpus=8 form.memory_mb=16384 form.disk_gb=120 form.gpu= form.product_key= pair_code=\"\n     class=\"h-full flex flex-col md:flex-row gap-2 p-2\">\n\n  <!-- ─── One row shape, three lists ──────────────────────────────────────\n       Setup steps, graphics devices and installer images are the same row:\n       a tinted dot, a name with an optional badge, one sentence about why it\n       is in the state it is in, and whatever verb that state offers.\n\n       THE FIELDS DISCRIMINATE, so there is no `kind` variant. Only a step\n       row carries `apply_mode`; only an installer row carries `can_fetch`,\n       `staged` or `bring`; a graphics row carries none and draws no button.\n       `list` is handed in by each stamp so the three sets of `id`s cannot\n       collide — a preview refuses a page where two elements share one. -->\n  <template name=\"statusrow\">\n    <li id=\"{list}-{r.id}\" class=\"flex items-start gap-2.5 px-3 py-2.5 rounded-lg\">\n      <span tint=\"{r.tint}\" class=\"mt-1.5 size-2 shrink-0 rounded-full bg-tint\"></span>\n      <span class=\"flex-1 min-w-0 flex flex-col gap-1\">\n        <span class=\"flex items-start gap-2\">\n          <span class=\"min-w-0 text-sm font-semibold line-clamp-2\">{r.title}</span>\n          <span if=\"r.badge\" tint=\"{r.badge_tint}\"\n                class=\"shrink-0 px-1.5 py-0.5 rounded text-xs font-medium bg-tint-wash text-tint\">{r.badge}</span>\n        </span>\n        <span if=\"r.subtitle\" class=\"text-xs text-secondary line-clamp-2\">{r.subtitle}</span>\n      </span>\n      <span if=\"r.trailing\" class=\"shrink-0 mt-0.5 text-xs font-mono text-secondary tabular-nums\">{r.trailing}</span>\n\n      <!-- On a host this package has no privilege over, the command IS the\n           deliverable — so it is copyable from the row it belongs to. -->\n      <a if=\"r.copy_only\" id=\"{list}-copy-{r.id}\" action=\"copyCommand\" args=\"text={r.command}\"\n         aria-label=\"Copy the command this step would run\"\n         class=\"shrink-0 size-8 flex items-center justify-center rounded-lg bg-surface\">\n        <img icon=\"doc.on.doc\" alt=\"\" class=\"size-3.5 text-secondary\">\n      </a>\n      <a if=\"r.bring\" id=\"{list}-path-{r.id}\" action=\"copyCommand\" args=\"text={r.path}\"\n         aria-label=\"Copy where the image goes\"\n         class=\"shrink-0 size-8 flex items-center justify-center rounded-lg bg-surface\">\n        <img icon=\"doc.on.doc\" alt=\"\" class=\"size-3.5 text-secondary\">\n      </a>\n\n      <a if=\"r.apply_direct\" id=\"{list}-apply-{r.id}\" action=\"applyStep\" args=\"step={r.id}\"\n         class=\"shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface\">Apply</a>\n      <!-- A boot step edits what the host loads at boot, so it asks first. -->\n      <a if=\"r.apply_boot\" id=\"{list}-boot-{r.id}\" action=\"applyStepBoot\" args=\"step={r.id}\"\n         class=\"shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface\">Apply</a>\n\n      <a if=\"r.staged\" id=\"{list}-import-{r.id}\" action=\"importIso\" args=\"os={r.id}\"\n         class=\"shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface\">Import</a>\n      <a if=\"r.can_fetch\" id=\"{list}-fetch-{r.id}\" action=\"fetchIso\" args=\"os={r.id}\"\n         class=\"shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface\">Download</a>\n    </li>\n  </template>\n\n  <!-- ─── The doors ───────────────────────────────────────────────────────\n       One subject at the top — can this host run a guest at all — then the\n       two faces, then the one verb that makes something new.\n\n       Written ONCE and stamped twice: a draggable rail beside the work on a\n       desk, a strip above it on a phone. Two size classes would have been\n       two trees that drift. `p` keeps the two stamps' ids apart. -->\n  <template name=\"rail\">\n    <nav id=\"{p}-rail\" class=\"flex flex-col gap-3 p-2.5 rounded-xl bg-canvas\">\n\n      <!-- The hypervisor, in three lines. Gated on `loaded`: an unreachable\n           host and a host nobody has asked yet are different answers, and\n           only one of them is worth drawing. -->\n      <!-- DESK ONLY. On a phone this stamp is a strip above the work, and the\n           hero cost 110 of 844 points to say something the Settings face says\n           in full — which pushed the first machine below the fold on the face\n           somebody opened the app to see. -->\n      <div class=\"hidden md:flex md:flex-col gap-1 px-1.5 py-1\">\n        <span class=\"text-xs font-semibold text-muted uppercase\">Hypervisor</span>\n        <div if=\"!loaded\" class=\"flex flex-col gap-1.5 py-0.5\">\n          <span class=\"h-4 w-28 rounded bg-surface\"></span>\n          <span class=\"h-3 w-20 rounded bg-surface\"></span>\n        </div>\n        <div if=\"loaded\" class=\"flex items-center gap-2\">\n          <span tint=\"{host_tint}\" class=\"size-2 shrink-0 rounded-full bg-tint\"></span>\n          <span class=\"min-w-0 text-sm font-semibold truncate\">{host_status_label}</span>\n        </div>\n        <span if=\"host_label\" class=\"text-xs font-mono text-secondary truncate\">{host_label}</span>\n      </div>\n\n      <div class=\"flex flex-col gap-0.5\">\n        <span class=\"px-1.5 py-1 text-xs font-semibold text-muted uppercase\">Machines</span>\n        <input id=\"{p}-search\" type=\"search\" bind=\"query\" placeholder=\"Search\"\n               aria-label=\"Search machines\" class=\"h-8 px-2.5 text-sm rounded-lg bg-surface\">\n\n        <a id=\"{p}-tab-spaces\" select=\"tab=spaces\" selected=\"tab=spaces\"\n           class=\"mt-1 flex items-center gap-2 h-9 px-2 rounded-lg selected:bg-elevated\">\n          <img icon=\"macwindow\" alt=\"\" class=\"shrink-0 size-3.5 text-muted\">\n          <span class=\"flex-1 min-w-0 text-sm truncate\">Spaces</span>\n          <span if=\"space_count\" class=\"shrink-0 text-xs text-muted tabular-nums\">{space_count}</span>\n        </a>\n        <a id=\"{p}-tab-settings\" select=\"tab=settings\" selected=\"tab=settings\"\n           class=\"flex items-center gap-2 h-9 px-2 rounded-lg selected:bg-elevated\">\n          <img icon=\"gearshape\" alt=\"\" class=\"shrink-0 size-3.5 text-muted\">\n          <span class=\"flex-1 min-w-0 text-sm truncate\">Settings</span>\n          <!-- What is LEFT, not the total: a badge of 9 on a finished host\n               reads as nine problems. -->\n          <span if=\"setup_count\" tint=\"amber\"\n                class=\"shrink-0 px-1.5 rounded-full text-xs font-medium tabular-nums bg-tint-wash text-tint\">{setup_count}</span>\n        </a>\n      </div>\n\n      <!-- Clearing the name as well as opening the form, so a second New\n           space after a cancelled one does not open holding the old typing. -->\n      <a id=\"{p}-new\" action=\"startCreating\" aria-label=\"Make a new space\"\n         class=\"flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium bg-accent text-on-accent\">\n        <img icon=\"plus\" alt=\"\" class=\"size-3.5\">\n        <span>New space</span>\n      </a>\n    </nav>\n  </template>\n\n  <!-- `resize` and the size classes live on a box AROUND the stamp: a `<use>`\n       takes only `template`, `with`, `each`, `if` and `class`, and the two\n       stamps want different boxes anyway — a draggable column at a desk, a\n       plain strip on a phone. -->\n  <div id=\"rail-desk\" resize=\"spaces.rail\" class=\"hidden md:flex md:flex-col md:w-56 md:shrink-0 max-w-sm min-h-0\">\n    <use template=\"rail\" with=\"p='desk'\"></use>\n  </div>\n  <div id=\"rail-phone\" class=\"flex md:hidden flex-col shrink-0\">\n    <use template=\"rail\" with=\"p='phone'\"></use>\n  </div>\n\n  <!-- ═══ The Spaces face ═════════════════════════════════════════════════ -->\n  <section if=\"$.tab == spaces\" class=\"flex-1 min-w-0 min-h-0 flex flex-col\">\n\n    <!-- Board and console, which are the two readings of \"my machines\".\n         Nested rather than `&&`-ed: the language has one test per element,\n         so \"not creating AND no machine open\" is two boxes deep. -->\n    <div if=\"!$.creating\" class=\"flex-1 min-h-0 flex flex-col\">\n\n      <!-- ─── The board ─────────────────────────────────────────────────── -->\n      <div if=\"!$.console.name\" id=\"board\" class=\"flex-1 min-h-0 flex flex-col rounded-xl bg-canvas\">\n        <header class=\"flex items-center gap-2.5 h-12 px-4 shrink-0\">\n          <h1 class=\"flex-1 min-w-0 text-base font-semibold truncate\">Spaces</h1>\n          <span if=\"space_count_label\" class=\"shrink-0 text-xs text-muted\">{space_count_label}</span>\n        </header>\n\n        <div class=\"flex-1 min-h-0 px-3 pb-3 overflow-y-auto\">\n          <!-- Before the first payload: tiles where tiles will be. A board\n               that is blank while a five-second probe runs is a board that\n               looks like it has nothing on it. -->\n          <div if=\"!loaded\" id=\"board-skeleton\" class=\"grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3\">\n            <span class=\"h-56 rounded-xl bg-surface\"></span>\n            <span class=\"h-56 rounded-xl bg-surface\"></span>\n          </div>\n\n          <div if=\"has_rows\" class=\"grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-3\">\n            <!-- A plain box holding the press and the menu side by side —\n                 a `<menu>` inside the `<a>` would be a press inside a press. -->\n            <div each=\"r in rows\" class=\"flex flex-col min-w-0\">\n              <a id=\"tile-{r.id}\" select=\"console.name={r.title}\"\n                 aria-label=\"Open {r.title}\"\n                 class=\"flex flex-col min-w-0 rounded-xl overflow-hidden bg-surface\">\n\n                <!-- THE TINT IS IDENTITY, NOT A BILLBOARD. The first cut\n                     painted the whole head `bg-tint` and set the name in\n                     `text-on-accent` — which looked loud at a glance and is\n                     not a contrast pair: `on-accent` is defined against the\n                     ACCENT, and a tile wears an arbitrary hue. `bg-tint-wash`\n                     under `text-tint` is the sanctioned pairing and is the\n                     one that holds in both light and dark. -->\n                <span tint=\"{r.art_tint}\" class=\"relative h-28 flex items-center justify-center bg-tint-wash\">\n                  <img icon=\"{r.os_symbol}\" alt=\"\" class=\"size-11 text-tint\">\n                  <span if=\"r.os_chip\"\n                        class=\"absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded text-xs font-medium bg-canvas text-secondary\">{r.os_chip}</span>\n                </span>\n\n                <span class=\"flex flex-col gap-1.5 px-3.5 py-3\">\n                  <span class=\"flex items-center gap-2\">\n                    <span class=\"flex-1 min-w-0 text-base font-semibold truncate\">{r.title}</span>\n                    <span tint=\"{r.tint}\" class=\"size-2 shrink-0 rounded-full bg-tint\"></span>\n                    <span tint=\"{r.tint}\" class=\"shrink-0 text-xs font-medium text-tint\">{r.badge}</span>\n                  </span>\n                  <span class=\"flex items-center gap-2\">\n                    <span if=\"r.subtitle\" class=\"min-w-0 text-xs text-muted truncate\">{r.subtitle}</span>\n                    <span class=\"flex-1\"></span>\n                    <span if=\"r.gpu_chip\" class=\"shrink-0 text-xs text-muted truncate\">{r.gpu_chip}</span>\n                  </span>\n\n                  <!-- Where it is on the network, and the sign-in Leo made at\n                       install when the reader is an admin. THE BOX HAS A\n                       FLOOR rather than the lines having placeholders: a\n                       machine with no address and a non-admin reader each\n                       drop a line, and without `min-h` the grid came out\n                       with a ragged bottom edge. An em-dash filler was the\n                       first fix and it put a column of stubs on the board\n                       for every non-admin. -->\n                  <span class=\"flex flex-col gap-0.5 pt-1.5 min-h-9 border-t\">\n                    <span if=\"r.trailing\" class=\"text-xs font-mono text-secondary truncate select-text\">{r.trailing}</span>\n                    <span if=\"r.admin_line\" class=\"text-xs font-mono text-muted truncate select-text\">{r.admin_line}</span>\n                  </span>\n                </span>\n              </a>\n\n              <menu>\n                <a if=\"r.has_console\" action=\"openConsole\" args=\"name={r.title}\">\n                  <img icon=\"display\" alt=\"\"><span>Open screen</span>\n                </a>\n                <a if=\"r.has_console\" action=\"openConsoleWindow\" args=\"name={r.title}\">\n                  <img icon=\"macwindow.on.rectangle\" alt=\"\"><span>Open in window</span>\n                </a>\n                <a if=\"r.off\" action=\"startSpace\" args=\"name={r.title}\">\n                  <img icon=\"play\" alt=\"\"><span>Start</span>\n                </a>\n                <a if=\"r.on\" action=\"shutdownSpace\" args=\"name={r.title}\">\n                  <img icon=\"power\" alt=\"\"><span>Shut down</span>\n                </a>\n                <a if=\"r.on\" action=\"restartSpace\" args=\"name={r.title}\">\n                  <img icon=\"arrow.clockwise\" alt=\"\"><span>Restart</span>\n                </a>\n                <a if=\"r.on\" action=\"forceOffSpace\" args=\"name={r.title}\" class=\"text-danger\">\n                  <img icon=\"bolt.slash\" alt=\"\"><span>Force off</span>\n                </a>\n                <a if=\"r.off\" action=\"deleteSpace\" args=\"name={r.title}\" class=\"text-danger\">\n                  <img icon=\"trash\" alt=\"\"><span>Delete</span>\n                </a>\n              </menu>\n            </div>\n          </div>\n\n          <!-- Nothing here yet, and nothing is wrong. Says the two ways to\n               make one, because the rail's button is the discoverable one\n               and the sentence is the one somebody reads. -->\n          <div if=\"board_empty\" id=\"board-empty\" class=\"flex flex-col items-center gap-3 px-6 py-16\">\n            <img icon=\"macwindow\" alt=\"\" class=\"size-12 text-muted\">\n            <span class=\"text-lg font-semibold text-center\">No spaces yet</span>\n            <span class=\"max-w-prose text-sm text-muted text-center\">\n              New space, in the rail, makes one: pick the operating system, the\n              size and a GPU. Or ask Leo “make a Windows Server space with 8\n              cores and 16 GB”.\n            </span>\n          </div>\n\n          <!-- Searched and found nothing — a different answer from an empty\n               board, and the old client-side filter could not tell them\n               apart because it never knew what had been typed. -->\n          <div if=\"no_matches\" id=\"board-no-matches\" class=\"flex flex-col items-center gap-3 px-6 py-16\">\n            <img icon=\"magnifyingglass\" alt=\"\" class=\"size-10 text-muted\">\n            <span class=\"text-base font-semibold text-center\">Nothing matches “{query}”</span>\n            <a id=\"board-clear-search\" action=\"clearSearch\"\n               class=\"h-9 px-4 flex items-center rounded-lg text-sm font-medium bg-surface\">Clear the search</a>\n          </div>\n        </div>\n      </div>\n\n      <!-- ─── One machine's screen ──────────────────────────────────────────\n           No name in the strip: the console page draws its own a few points\n           below, and a second way to say it is one more thing to read. -->\n      <div if=\"$.console.name\" id=\"console\" class=\"flex-1 min-h-0 flex flex-col rounded-xl bg-canvas overflow-hidden\">\n        <header class=\"flex items-center gap-2 h-12 px-3 shrink-0\">\n          <a id=\"console-back\" select=\"console.name=\" aria-label=\"Back to the board\"\n             class=\"flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium bg-surface\">\n            <img icon=\"chevron.left\" alt=\"\" class=\"size-3\"><span>Spaces</span>\n          </a>\n          <span class=\"flex-1\"></span>\n          <!-- Still offered: a second monitor is a real way to use a machine\n               and a pane cannot be dragged onto one. -->\n          <a id=\"console-window\" action=\"openConsoleWindow\" args=\"name={$.console.name}\"\n             aria-label=\"Open this screen in its own window\"\n             class=\"flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium bg-surface\">\n            <img icon=\"macwindow.on.rectangle\" alt=\"\" class=\"size-3.5\"><span>Open in window</span>\n          </a>\n        </header>\n        <!-- `{$.console.name}`, NOT `{console.name}`. The old descriptor used the\n             bare dotted form because `DescriptorScope.value(for:)` falls back to\n             page state for a token with a dot in it — true of that grammar, and\n             false here: the markup expander BINDS the props bag before the\n             native is handed it, and resolves a bare path against the PAYLOAD.\n             Measured — `{console.name}` expands to the empty string, which loads\n             /p/spaces/console/ and draws a blank pane. Nothing errors. -->\n        <native ref=\"webPane\" class=\"flex-1 min-h-0\" props=\"route=/p/spaces/console/{$.console.name}\">\n          <div class=\"flex flex-col items-center justify-center gap-2 h-full p-8\">\n            <img icon=\"display\" alt=\"\" class=\"size-10 text-muted\">\n            <span class=\"text-lg font-semibold\">No screen here</span>\n            <span class=\"max-w-prose text-sm text-muted text-center\">\n              This client can’t draw a remote screen in place. Open in window\n              shows it in its own panel.\n            </span>\n          </div>\n        </native>\n      </div>\n    </div>\n\n    <!-- ─── Making a space ──────────────────────────────────────────────────\n         What was a sheet. The numbers are chosen from a few sizes rather\n         than typed: a hypervisor has few sensible answers and a free field\n         invites the one that swaps the host.\n\n         A row of `select`s IS a segmented control in this language — the\n         spec says so — so the three size choices need no control at all. -->\n    <form if=\"$.creating\" id=\"new-space\" action=\"createSpace\"\n          class=\"flex-1 min-h-0 flex flex-col rounded-xl bg-canvas overflow-hidden\">\n      <header class=\"flex items-center gap-2.5 h-12 px-4 shrink-0\">\n        <h1 class=\"flex-1 min-w-0 text-base font-semibold truncate\">New space</h1>\n        <a id=\"new-cancel\" select=\"creating=\" class=\"shrink-0 h-8 px-3 flex items-center rounded-lg text-sm text-secondary\">Cancel</a>\n        <button action=\"createSpace\" disabled=\"!$.form.name\"\n                class=\"shrink-0 h-8 px-4 rounded-lg text-sm font-medium bg-accent text-on-accent\">Create</button>\n      </header>\n\n      <!-- A CONSTRAINED, CENTRED MEASURE — the house opening, the same\n           `w-full max-w-… mx-auto` leo-access, leo-books and leo-costs use.\n           The first cut let the form run the pane's full width and a name\n           field 1,500 points wide reads as a mistake, not as generosity. -->\n      <div class=\"flex-1 min-h-0 overflow-y-auto\">\n        <div class=\"flex flex-col gap-5 w-full max-w-2xl mx-auto px-4 pb-6\">\n        <label class=\"flex flex-col gap-1.5\">\n          <span class=\"text-sm font-medium\">Name</span>\n          <input id=\"new-name\" bind=\"form.name\" required autofocus\n                 placeholder=\"win-cad — letters, digits and dashes\"\n                 aria-label=\"The new space's name\" class=\"h-10 px-3 rounded-lg bg-surface\">\n        </label>\n\n        <div class=\"flex flex-col gap-2\">\n          <span class=\"text-xs font-semibold text-muted uppercase\">Operating system</span>\n          <div class=\"flex gap-1.5\">\n            <a id=\"new-fam-windows\" select=\"form.family=windows\" selected=\"form.family=windows\"\n               class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">Windows</a>\n            <a id=\"new-fam-linux\" select=\"form.family=linux\" selected=\"form.family=linux\"\n               class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">Linux</a>\n            <a id=\"new-fam-bsd\" select=\"form.family=bsd\" selected=\"form.family=bsd\"\n               class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">BSD</a>\n          </div>\n          <!-- `each` + `if` on one element asks the `if` of each item, which\n               narrows the catalog to the chosen family without a wrapper that\n               would eat the column's gap.\n\n               COMPARED AGAINST PAGE STATE, not against a server-computed\n               flag. `form.family` is ephemeral client state — it is not a\n               data param and never reaches `data()` — so an `in_family`\n               field in the payload could only ever describe the family the\n               LAST fetch happened to see. `if=\"$.key == {row.field}\"` is in\n               the language for exactly this, and it costs no round trip when\n               somebody taps Linux. -->\n          <ul class=\"flex flex-col gap-0.5\">\n            <li each=\"o in os_catalog\" if=\"$.form.family == {o.family}\" id=\"new-os-{o.id}\" class=\"flex flex-col\">\n              <a id=\"new-os-pick-{o.id}\" select=\"form.os={o.id}\" selected=\"form.os={o.id}\"\n                 class=\"flex items-center gap-2 h-9 px-2.5 rounded-lg selected:bg-elevated\">\n                <span class=\"flex-1 min-w-0 text-sm truncate\">{o.label}</span>\n                <!-- Blank when the installer is already on the host: a status\n                     that is always fine is not information. -->\n                <span if=\"o.standing_label\" class=\"shrink-0 text-xs text-muted\">{o.standing_label}</span>\n              </a>\n            </li>\n          </ul>\n        </div>\n\n        <!-- Windows only, both of them: a Linux space has no product key, and\n             a question that does not apply is a question the reader has to\n             work out the answer to. -->\n        <div if=\"$.form.family == windows\" class=\"flex flex-col gap-2.5\">\n          <p class=\"max-w-prose text-xs text-muted\">\n            Windows Server allows several interactive sessions at once, so\n            several agents can each drive their own desktop on one guest;\n            Windows 10 and 11 allow one. Server installs as evaluation media,\n            and your key afterwards makes it the full edition.\n          </p>\n          <label class=\"flex flex-col gap-1.5\">\n            <span class=\"text-sm font-medium\">Windows product key</span>\n            <input id=\"new-key\" bind=\"form.product_key\"\n                   placeholder=\"Blank: installs with a generic key, activate later\"\n                   aria-label=\"Windows product key\" class=\"h-10 px-3 rounded-lg bg-surface\">\n          </label>\n        </div>\n\n        <div class=\"flex flex-col gap-2\">\n          <span class=\"text-xs font-semibold text-muted uppercase\">Size</span>\n          <div class=\"flex gap-1.5\">\n            <a id=\"new-cpu-4\" select=\"form.vcpus=4\" selected=\"form.vcpus=4\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">4 cores</a>\n            <a id=\"new-cpu-8\" select=\"form.vcpus=8\" selected=\"form.vcpus=8\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">8 cores</a>\n            <a id=\"new-cpu-16\" select=\"form.vcpus=16\" selected=\"form.vcpus=16\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">16 cores</a>\n            <a id=\"new-cpu-24\" select=\"form.vcpus=24\" selected=\"form.vcpus=24\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">24 cores</a>\n          </div>\n          <div class=\"flex gap-1.5\">\n            <a id=\"new-mem-8\" select=\"form.memory_mb=8192\" selected=\"form.memory_mb=8192\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">8 GB</a>\n            <a id=\"new-mem-16\" select=\"form.memory_mb=16384\" selected=\"form.memory_mb=16384\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">16 GB</a>\n            <a id=\"new-mem-32\" select=\"form.memory_mb=32768\" selected=\"form.memory_mb=32768\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">32 GB</a>\n            <a id=\"new-mem-64\" select=\"form.memory_mb=65536\" selected=\"form.memory_mb=65536\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">64 GB</a>\n          </div>\n          <div class=\"flex gap-1.5\">\n            <a id=\"new-disk-60\" select=\"form.disk_gb=60\" selected=\"form.disk_gb=60\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">60 GB</a>\n            <a id=\"new-disk-120\" select=\"form.disk_gb=120\" selected=\"form.disk_gb=120\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">120 GB</a>\n            <a id=\"new-disk-250\" select=\"form.disk_gb=250\" selected=\"form.disk_gb=250\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">250 GB</a>\n            <a id=\"new-disk-500\" select=\"form.disk_gb=500\" selected=\"form.disk_gb=500\" class=\"flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent\">500 GB</a>\n          </div>\n        </div>\n\n        <!-- Only cards that can actually be handed over right now are\n             offered: a choice Create would refuse is a choice the form\n             should not list. `gpu_choices` is already cut that way. -->\n        <div class=\"flex flex-col gap-2\">\n          <span class=\"text-xs font-semibold text-muted uppercase\">Graphics</span>\n          <ul class=\"flex flex-col gap-0.5\">\n            <li each=\"g in gpu_choices\" id=\"new-gpu-{g.key}\" class=\"flex flex-col\">\n              <a id=\"new-gpu-pick-{g.key}\" select=\"form.gpu={g.address}\" selected=\"form.gpu={g.address}\"\n                 class=\"flex items-center gap-2 h-9 px-2.5 rounded-lg selected:bg-elevated\">\n                <span class=\"flex-1 min-w-0 text-sm truncate\">{g.label}</span>\n                <span if=\"g.note\" class=\"shrink-0 text-xs text-muted\">{g.note}</span>\n              </a>\n            </li>\n          </ul>\n          </div>\n        </div>\n      </div>\n    </form>\n  </section>\n\n  <!-- ═══ The Settings face ═══════════════════════════════════════════════\n       The host, as panes at the page gutter: what still needs doing to it,\n       what it is, what graphics it has, and which installers it holds.\n\n       Three columns on a wide window, one stack on a phone — the panes are\n       independent subjects, so they reflow rather than scroll sideways. -->\n  <section if=\"$.tab == settings\" class=\"flex-1 min-w-0 min-h-0 flex flex-col lg:flex-row gap-2 overflow-y-auto lg:overflow-hidden\">\n\n    <!-- ─── Host setup ─────────────────────────────────────────────────── -->\n    <div id=\"setup\" class=\"flex-1 min-w-0 flex flex-col rounded-xl bg-canvas lg:min-h-0\">\n      <header class=\"flex items-center gap-2.5 h-12 px-4 shrink-0\">\n        <h2 class=\"flex-1 min-w-0 text-base font-semibold truncate\">Host setup</h2>\n        <span if=\"setup_count_label\" class=\"shrink-0 text-xs text-muted\">{setup_count_label}</span>\n      </header>\n\n      <!-- The one root step, reported and never taken. It is the gate on\n           eight of the nine, so it leads the pane rather than sitting as\n           one more blocked row among them. -->\n      <div if=\"handover\" class=\"flex flex-col gap-2 mx-3 mb-2 px-3.5 py-3 rounded-lg bg-surface\">\n        <div class=\"flex items-center gap-2\">\n          <img icon=\"key.fill\" alt=\"\" tint=\"orange\" class=\"size-4 shrink-0 text-tint\">\n          <span class=\"text-sm font-semibold\">This needs your permission first</span>\n        </div>\n        <p class=\"max-w-prose text-xs text-secondary\">{handover}</p>\n        <div class=\"flex items-center gap-2\">\n          <span class=\"flex-1 min-w-0 px-2.5 py-2 rounded text-xs font-mono bg-elevated select-text line-clamp-2\">{handover_command}</span>\n          <a id=\"setup-copy-handover\" action=\"copyCommand\" args=\"text={handover_command}\"\n             aria-label=\"Copy the command that grants this\"\n             class=\"shrink-0 size-8 flex items-center justify-center rounded-lg bg-elevated\">\n            <img icon=\"doc.on.doc\" alt=\"\" class=\"size-3.5 text-secondary\">\n          </a>\n        </div>\n        <p class=\"max-w-prose text-xs text-muted\">\n          Run that in a terminal on the host, then come back. Leo won’t run it\n          for you — granting itself permissions isn’t something it should be\n          able to do.\n        </p>\n      </div>\n\n      <div class=\"flex-1 px-1.5 pb-2 lg:min-h-0 lg:overflow-y-auto\">\n        <div if=\"!loaded\" class=\"flex flex-col gap-2 px-1.5\">\n          <span class=\"h-12 rounded-lg bg-surface\"></span>\n          <span class=\"h-12 rounded-lg bg-surface\"></span>\n          <span class=\"h-12 rounded-lg bg-surface\"></span>\n        </div>\n        <ul class=\"flex flex-col\">\n          <use template=\"statusrow\" each=\"s in setup_rows\" with=\"r=s list='step'\"></use>\n        </ul>\n      </div>\n    </div>\n\n    <!-- ─── What the host is, and its graphics ─────────────────────────── -->\n    <div class=\"flex flex-col gap-2 lg:w-80 lg:shrink-0 lg:min-h-0\">\n\n      <div id=\"facts\" class=\"flex flex-col rounded-xl bg-canvas shrink-0\">\n        <header class=\"flex items-center h-12 px-4 shrink-0\">\n          <h2 class=\"flex-1 min-w-0 text-base font-semibold truncate\">Host</h2>\n        </header>\n        <div class=\"flex flex-col gap-1.5 px-4 pb-4\">\n          <div if=\"!loaded\" class=\"flex flex-col gap-2\">\n            <span class=\"h-3.5 rounded bg-surface\"></span>\n            <span class=\"h-3.5 rounded bg-surface\"></span>\n            <span class=\"h-3.5 rounded bg-surface\"></span>\n          </div>\n          <div each=\"f in host_facts\" class=\"flex items-center gap-3\">\n            <span class=\"shrink-0 text-xs text-muted\">{f.label}</span>\n            <span class=\"flex-1\"></span>\n            <span class=\"min-w-0 text-xs font-mono truncate select-text\">{f.value}</span>\n          </div>\n          <!-- Why it cannot be read. Loudest thing in the pane when it is\n               the only thing the pane can say. -->\n          <div if=\"unreachable_reason\" class=\"flex items-start gap-2 mt-1 px-3 py-2.5 rounded-lg bg-surface\">\n            <img icon=\"wifi.exclamationmark\" alt=\"\" tint=\"orange\" class=\"size-4 shrink-0 mt-0.5 text-tint\">\n            <span class=\"flex-1 min-w-0 text-xs text-secondary select-text\">{unreachable_reason}</span>\n          </div>\n        </div>\n      </div>\n\n      <div id=\"gpus\" class=\"flex-1 flex flex-col rounded-xl bg-canvas lg:min-h-0\">\n        <header class=\"flex items-center h-12 px-4 shrink-0\">\n          <h2 class=\"flex-1 min-w-0 text-base font-semibold truncate\">Graphics</h2>\n        </header>\n        <div class=\"flex-1 px-1.5 pb-2 lg:min-h-0 lg:overflow-y-auto\">\n          <ul class=\"flex flex-col\">\n            <use template=\"statusrow\" each=\"g in gpu_rows\" with=\"r=g list='gpu'\"></use>\n          </ul>\n          <div if=\"no_gpus\" class=\"flex flex-col items-center gap-2 px-6 py-10\">\n            <img icon=\"cpu\" alt=\"\" class=\"size-8 text-muted\">\n            <span class=\"text-sm font-semibold text-center\">No graphics devices</span>\n            <span class=\"max-w-prose text-xs text-muted text-center\">\n              Nothing on the PCI bus reports itself as a display adapter.\n            </span>\n          </div>\n        </div>\n      </div>\n    </div>\n\n    <!-- ─── Installers ─────────────────────────────────────────────────── -->\n    <div id=\"installers\" class=\"flex-1 min-w-0 flex flex-col rounded-xl bg-canvas lg:min-h-0\">\n      <header class=\"flex items-center h-12 px-4 shrink-0\">\n        <h2 class=\"flex-1 min-w-0 text-base font-semibold truncate\">Installers</h2>\n      </header>\n      <p class=\"max-w-prose px-4 pb-2 text-xs text-muted\">{installer_hint}</p>\n      <div class=\"flex-1 px-1.5 pb-2 lg:min-h-0 lg:overflow-y-auto\">\n        <ul class=\"flex flex-col\">\n          <use template=\"statusrow\" each=\"i in installer_rows\" with=\"r=i list='iso'\"></use>\n        </ul>\n      </div>\n    </div>\n  </section>\n</div>\n",
+        "kind": "html",
         "title": "Spaces"
       }
     },

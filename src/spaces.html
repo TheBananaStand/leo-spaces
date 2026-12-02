@@ -1,0 +1,551 @@
+<!-- Spaces: every machine on the host, and the host that runs them.
+
+     THE SHAPE IS LEOCODE'S, which is the standard every Mac surface is held
+     to: a rail of doors, and beside it whichever face the rail has picked.
+     **Spaces** is the day-to-day board with one machine's screen in its
+     place. **Settings** is the host — its setup steps, what it is, its
+     graphics devices and the installer images it holds. Two faces, because
+     the one-sentence test fails with "and": running machines is one subject,
+     and making the host able to run them is another.
+
+     THE ROOT PAINTS NOTHING, on purpose — the same rule leo-code's page
+     states. This is a page of several panes, so the root is transparent and
+     each pane is its own `rounded-xl bg-canvas` with the wallpaper showing
+     between them. `bg-surface` / `bg-elevated` inside a pane is a card.
+
+     THERE IS NO SHEET. Making a space was a presented sheet; the subset has
+     no such element, so it is a form where the thing it acts on is — in the
+     board's place, with the rail still beside it so leaving is one press on
+     something already on screen rather than a dismiss gesture.
+
+     NOTHING CLAIMS ANYTHING BEFORE THE FIRST PAYLOAD. `loaded` gates every
+     statement about the host; until it arrives only a skeleton draws. The
+     host probe is a live SSH round trip that can take seconds, and a page
+     that says "no spaces yet" while it is in flight is saying something
+     false about somebody's machines.
+
+     COLOUR IS A ROLE OR A TINT, never a hue written here. The six hex
+     constants this page used to carry are gone; `build_data` hands each row
+     a `tint` name from the spec's vocabulary and the row wears `bg-tint`,
+     `bg-tint-wash` and `text-tint`. -->
+<div id="spaces" subset="11"
+     state="tab=spaces query= console.name= creating= form.name= form.family=windows form.os=win2k22 form.vcpus=8 form.memory_mb=16384 form.disk_gb=120 form.gpu= form.product_key= pair_code="
+     class="h-full flex flex-col md:flex-row gap-2 p-2">
+
+  <!-- ─── One row shape, three lists ──────────────────────────────────────
+       Setup steps, graphics devices and installer images are the same row:
+       a tinted dot, a name with an optional badge, one sentence about why it
+       is in the state it is in, and whatever verb that state offers.
+
+       THE FIELDS DISCRIMINATE, so there is no `kind` variant. Only a step
+       row carries `apply_mode`; only an installer row carries `can_fetch`,
+       `staged` or `bring`; a graphics row carries none and draws no button.
+       `list` is handed in by each stamp so the three sets of `id`s cannot
+       collide — a preview refuses a page where two elements share one. -->
+  <template name="statusrow">
+    <li id="{list}-{r.id}" class="flex items-start gap-2.5 px-3 py-2.5 rounded-lg">
+      <span tint="{r.tint}" class="mt-1.5 size-2 shrink-0 rounded-full bg-tint"></span>
+      <span class="flex-1 min-w-0 flex flex-col gap-1">
+        <span class="flex items-start gap-2">
+          <span class="min-w-0 text-sm font-semibold line-clamp-2">{r.title}</span>
+          <span if="r.badge" tint="{r.badge_tint}"
+                class="shrink-0 px-1.5 py-0.5 rounded text-xs font-medium bg-tint-wash text-tint">{r.badge}</span>
+        </span>
+        <span if="r.subtitle" class="text-xs text-secondary line-clamp-2">{r.subtitle}</span>
+      </span>
+      <span if="r.trailing" class="shrink-0 mt-0.5 text-xs font-mono text-secondary tabular-nums">{r.trailing}</span>
+
+      <!-- On a host this package has no privilege over, the command IS the
+           deliverable — so it is copyable from the row it belongs to. -->
+      <a if="r.copy_only" id="{list}-copy-{r.id}" action="copyCommand" args="text={r.command}"
+         aria-label="Copy the command this step would run"
+         class="shrink-0 size-8 flex items-center justify-center rounded-lg bg-surface">
+        <img icon="doc.on.doc" alt="" class="size-3.5 text-secondary">
+      </a>
+      <a if="r.bring" id="{list}-path-{r.id}" action="copyCommand" args="text={r.path}"
+         aria-label="Copy where the image goes"
+         class="shrink-0 size-8 flex items-center justify-center rounded-lg bg-surface">
+        <img icon="doc.on.doc" alt="" class="size-3.5 text-secondary">
+      </a>
+
+      <a if="r.apply_direct" id="{list}-apply-{r.id}" action="applyStep" args="step={r.id}"
+         class="shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface">Apply</a>
+      <!-- A boot step edits what the host loads at boot, so it asks first. -->
+      <a if="r.apply_boot" id="{list}-boot-{r.id}" action="applyStepBoot" args="step={r.id}"
+         class="shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface">Apply</a>
+
+      <a if="r.staged" id="{list}-import-{r.id}" action="importIso" args="os={r.id}"
+         class="shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface">Import</a>
+      <a if="r.can_fetch" id="{list}-fetch-{r.id}" action="fetchIso" args="os={r.id}"
+         class="shrink-0 h-8 px-3 flex items-center rounded-lg text-xs font-medium bg-surface">Download</a>
+    </li>
+  </template>
+
+  <!-- ─── The doors ───────────────────────────────────────────────────────
+       One subject at the top — can this host run a guest at all — then the
+       two faces, then the one verb that makes something new.
+
+       Written ONCE and stamped twice: a draggable rail beside the work on a
+       desk, a strip above it on a phone. Two size classes would have been
+       two trees that drift. `p` keeps the two stamps' ids apart. -->
+  <template name="rail">
+    <nav id="{p}-rail" class="flex flex-col gap-3 p-2.5 rounded-xl bg-canvas">
+
+      <!-- The hypervisor, in three lines. Gated on `loaded`: an unreachable
+           host and a host nobody has asked yet are different answers, and
+           only one of them is worth drawing. -->
+      <!-- DESK ONLY. On a phone this stamp is a strip above the work, and the
+           hero cost 110 of 844 points to say something the Settings face says
+           in full — which pushed the first machine below the fold on the face
+           somebody opened the app to see. -->
+      <div class="hidden md:flex md:flex-col gap-1 px-1.5 py-1">
+        <span class="text-xs font-semibold text-muted uppercase">Hypervisor</span>
+        <div if="!loaded" class="flex flex-col gap-1.5 py-0.5">
+          <span class="h-4 w-28 rounded bg-surface"></span>
+          <span class="h-3 w-20 rounded bg-surface"></span>
+        </div>
+        <div if="loaded" class="flex items-center gap-2">
+          <span tint="{host_tint}" class="size-2 shrink-0 rounded-full bg-tint"></span>
+          <span class="min-w-0 text-sm font-semibold truncate">{host_status_label}</span>
+        </div>
+        <span if="host_label" class="text-xs font-mono text-secondary truncate">{host_label}</span>
+      </div>
+
+      <div class="flex flex-col gap-0.5">
+        <span class="px-1.5 py-1 text-xs font-semibold text-muted uppercase">Machines</span>
+        <input id="{p}-search" type="search" bind="query" placeholder="Search"
+               aria-label="Search machines" class="h-8 px-2.5 text-sm rounded-lg bg-surface">
+
+        <a id="{p}-tab-spaces" select="tab=spaces" selected="tab=spaces"
+           class="mt-1 flex items-center gap-2 h-9 px-2 rounded-lg selected:bg-elevated">
+          <img icon="macwindow" alt="" class="shrink-0 size-3.5 text-muted">
+          <span class="flex-1 min-w-0 text-sm truncate">Spaces</span>
+          <span if="space_count" class="shrink-0 text-xs text-muted tabular-nums">{space_count}</span>
+        </a>
+        <a id="{p}-tab-settings" select="tab=settings" selected="tab=settings"
+           class="flex items-center gap-2 h-9 px-2 rounded-lg selected:bg-elevated">
+          <img icon="gearshape" alt="" class="shrink-0 size-3.5 text-muted">
+          <span class="flex-1 min-w-0 text-sm truncate">Settings</span>
+          <!-- What is LEFT, not the total: a badge of 9 on a finished host
+               reads as nine problems. -->
+          <span if="setup_count" tint="amber"
+                class="shrink-0 px-1.5 rounded-full text-xs font-medium tabular-nums bg-tint-wash text-tint">{setup_count}</span>
+        </a>
+      </div>
+
+      <!-- Clearing the name as well as opening the form, so a second New
+           space after a cancelled one does not open holding the old typing. -->
+      <a id="{p}-new" action="startCreating" aria-label="Make a new space"
+         class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium bg-accent text-on-accent">
+        <img icon="plus" alt="" class="size-3.5">
+        <span>New space</span>
+      </a>
+    </nav>
+  </template>
+
+  <!-- `resize` and the size classes live on a box AROUND the stamp: a `<use>`
+       takes only `template`, `with`, `each`, `if` and `class`, and the two
+       stamps want different boxes anyway — a draggable column at a desk, a
+       plain strip on a phone. -->
+  <div id="rail-desk" resize="spaces.rail" class="hidden md:flex md:flex-col md:w-56 md:shrink-0 max-w-sm min-h-0">
+    <use template="rail" with="p='desk'"></use>
+  </div>
+  <div id="rail-phone" class="flex md:hidden flex-col shrink-0">
+    <use template="rail" with="p='phone'"></use>
+  </div>
+
+  <!-- ═══ The Spaces face ═════════════════════════════════════════════════ -->
+  <section if="$.tab == spaces" class="flex-1 min-w-0 min-h-0 flex flex-col">
+
+    <!-- Board and console, which are the two readings of "my machines".
+         Nested rather than `&&`-ed: the language has one test per element,
+         so "not creating AND no machine open" is two boxes deep. -->
+    <div if="!$.creating" class="flex-1 min-h-0 flex flex-col">
+
+      <!-- ─── The board ─────────────────────────────────────────────────── -->
+      <div if="!$.console.name" id="board" class="flex-1 min-h-0 flex flex-col rounded-xl bg-canvas">
+        <header class="flex items-center gap-2.5 h-12 px-4 shrink-0">
+          <h1 class="flex-1 min-w-0 text-base font-semibold truncate">Spaces</h1>
+          <span if="space_count_label" class="shrink-0 text-xs text-muted">{space_count_label}</span>
+        </header>
+
+        <div class="flex-1 min-h-0 px-3 pb-3 overflow-y-auto">
+          <!-- Before the first payload: tiles where tiles will be. A board
+               that is blank while a five-second probe runs is a board that
+               looks like it has nothing on it. -->
+          <div if="!loaded" id="board-skeleton" class="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
+            <span class="h-56 rounded-xl bg-surface"></span>
+            <span class="h-56 rounded-xl bg-surface"></span>
+          </div>
+
+          <div if="has_rows" class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-3">
+            <!-- A plain box holding the press and the menu side by side —
+                 a `<menu>` inside the `<a>` would be a press inside a press. -->
+            <div each="r in rows" class="flex flex-col min-w-0">
+              <a id="tile-{r.id}" select="console.name={r.title}"
+                 aria-label="Open {r.title}"
+                 class="flex flex-col min-w-0 rounded-xl overflow-hidden bg-surface">
+
+                <!-- THE TINT IS IDENTITY, NOT A BILLBOARD. The first cut
+                     painted the whole head `bg-tint` and set the name in
+                     `text-on-accent` — which looked loud at a glance and is
+                     not a contrast pair: `on-accent` is defined against the
+                     ACCENT, and a tile wears an arbitrary hue. `bg-tint-wash`
+                     under `text-tint` is the sanctioned pairing and is the
+                     one that holds in both light and dark. -->
+                <span tint="{r.art_tint}" class="relative h-28 flex items-center justify-center bg-tint-wash">
+                  <img icon="{r.os_symbol}" alt="" class="size-11 text-tint">
+                  <span if="r.os_chip"
+                        class="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded text-xs font-medium bg-canvas text-secondary">{r.os_chip}</span>
+                </span>
+
+                <span class="flex flex-col gap-1.5 px-3.5 py-3">
+                  <span class="flex items-center gap-2">
+                    <span class="flex-1 min-w-0 text-base font-semibold truncate">{r.title}</span>
+                    <span tint="{r.tint}" class="size-2 shrink-0 rounded-full bg-tint"></span>
+                    <span tint="{r.tint}" class="shrink-0 text-xs font-medium text-tint">{r.badge}</span>
+                  </span>
+                  <span class="flex items-center gap-2">
+                    <span if="r.subtitle" class="min-w-0 text-xs text-muted truncate">{r.subtitle}</span>
+                    <span class="flex-1"></span>
+                    <span if="r.gpu_chip" class="shrink-0 text-xs text-muted truncate">{r.gpu_chip}</span>
+                  </span>
+
+                  <!-- Where it is on the network, and the sign-in Leo made at
+                       install when the reader is an admin. THE BOX HAS A
+                       FLOOR rather than the lines having placeholders: a
+                       machine with no address and a non-admin reader each
+                       drop a line, and without `min-h` the grid came out
+                       with a ragged bottom edge. An em-dash filler was the
+                       first fix and it put a column of stubs on the board
+                       for every non-admin. -->
+                  <span class="flex flex-col gap-0.5 pt-1.5 min-h-9 border-t">
+                    <span if="r.trailing" class="text-xs font-mono text-secondary truncate select-text">{r.trailing}</span>
+                    <span if="r.admin_line" class="text-xs font-mono text-muted truncate select-text">{r.admin_line}</span>
+                  </span>
+                </span>
+              </a>
+
+              <menu>
+                <a if="r.has_console" action="openConsole" args="name={r.title}">
+                  <img icon="display" alt=""><span>Open screen</span>
+                </a>
+                <a if="r.has_console" action="openConsoleWindow" args="name={r.title}">
+                  <img icon="macwindow.on.rectangle" alt=""><span>Open in window</span>
+                </a>
+                <a if="r.off" action="startSpace" args="name={r.title}">
+                  <img icon="play" alt=""><span>Start</span>
+                </a>
+                <a if="r.on" action="shutdownSpace" args="name={r.title}">
+                  <img icon="power" alt=""><span>Shut down</span>
+                </a>
+                <a if="r.on" action="restartSpace" args="name={r.title}">
+                  <img icon="arrow.clockwise" alt=""><span>Restart</span>
+                </a>
+                <a if="r.on" action="forceOffSpace" args="name={r.title}" class="text-danger">
+                  <img icon="bolt.slash" alt=""><span>Force off</span>
+                </a>
+                <a if="r.off" action="deleteSpace" args="name={r.title}" class="text-danger">
+                  <img icon="trash" alt=""><span>Delete</span>
+                </a>
+              </menu>
+            </div>
+          </div>
+
+          <!-- Nothing here yet, and nothing is wrong. Says the two ways to
+               make one, because the rail's button is the discoverable one
+               and the sentence is the one somebody reads. -->
+          <div if="board_empty" id="board-empty" class="flex flex-col items-center gap-3 px-6 py-16">
+            <img icon="macwindow" alt="" class="size-12 text-muted">
+            <span class="text-lg font-semibold text-center">No spaces yet</span>
+            <span class="max-w-prose text-sm text-muted text-center">
+              New space, in the rail, makes one: pick the operating system, the
+              size and a GPU. Or ask Leo “make a Windows Server space with 8
+              cores and 16 GB”.
+            </span>
+          </div>
+
+          <!-- Searched and found nothing — a different answer from an empty
+               board, and the old client-side filter could not tell them
+               apart because it never knew what had been typed. -->
+          <div if="no_matches" id="board-no-matches" class="flex flex-col items-center gap-3 px-6 py-16">
+            <img icon="magnifyingglass" alt="" class="size-10 text-muted">
+            <span class="text-base font-semibold text-center">Nothing matches “{query}”</span>
+            <a id="board-clear-search" action="clearSearch"
+               class="h-9 px-4 flex items-center rounded-lg text-sm font-medium bg-surface">Clear the search</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── One machine's screen ──────────────────────────────────────────
+           No name in the strip: the console page draws its own a few points
+           below, and a second way to say it is one more thing to read. -->
+      <div if="$.console.name" id="console" class="flex-1 min-h-0 flex flex-col rounded-xl bg-canvas overflow-hidden">
+        <header class="flex items-center gap-2 h-12 px-3 shrink-0">
+          <a id="console-back" select="console.name=" aria-label="Back to the board"
+             class="flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium bg-surface">
+            <img icon="chevron.left" alt="" class="size-3"><span>Spaces</span>
+          </a>
+          <span class="flex-1"></span>
+          <!-- Still offered: a second monitor is a real way to use a machine
+               and a pane cannot be dragged onto one. -->
+          <a id="console-window" action="openConsoleWindow" args="name={$.console.name}"
+             aria-label="Open this screen in its own window"
+             class="flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium bg-surface">
+            <img icon="macwindow.on.rectangle" alt="" class="size-3.5"><span>Open in window</span>
+          </a>
+        </header>
+        <!-- `{$.console.name}`, NOT `{console.name}`. The old descriptor used the
+             bare dotted form because `DescriptorScope.value(for:)` falls back to
+             page state for a token with a dot in it — true of that grammar, and
+             false here: the markup expander BINDS the props bag before the
+             native is handed it, and resolves a bare path against the PAYLOAD.
+             Measured — `{console.name}` expands to the empty string, which loads
+             /p/spaces/console/ and draws a blank pane. Nothing errors. -->
+        <native ref="webPane" class="flex-1 min-h-0" props="route=/p/spaces/console/{$.console.name}">
+          <div class="flex flex-col items-center justify-center gap-2 h-full p-8">
+            <img icon="display" alt="" class="size-10 text-muted">
+            <span class="text-lg font-semibold">No screen here</span>
+            <span class="max-w-prose text-sm text-muted text-center">
+              This client can’t draw a remote screen in place. Open in window
+              shows it in its own panel.
+            </span>
+          </div>
+        </native>
+      </div>
+    </div>
+
+    <!-- ─── Making a space ──────────────────────────────────────────────────
+         What was a sheet. The numbers are chosen from a few sizes rather
+         than typed: a hypervisor has few sensible answers and a free field
+         invites the one that swaps the host.
+
+         A row of `select`s IS a segmented control in this language — the
+         spec says so — so the three size choices need no control at all. -->
+    <form if="$.creating" id="new-space" action="createSpace"
+          class="flex-1 min-h-0 flex flex-col rounded-xl bg-canvas overflow-hidden">
+      <header class="flex items-center gap-2.5 h-12 px-4 shrink-0">
+        <h1 class="flex-1 min-w-0 text-base font-semibold truncate">New space</h1>
+        <a id="new-cancel" select="creating=" class="shrink-0 h-8 px-3 flex items-center rounded-lg text-sm text-secondary">Cancel</a>
+        <button action="createSpace" disabled="!$.form.name"
+                class="shrink-0 h-8 px-4 rounded-lg text-sm font-medium bg-accent text-on-accent">Create</button>
+      </header>
+
+      <!-- A CONSTRAINED, CENTRED MEASURE — the house opening, the same
+           `w-full max-w-… mx-auto` leo-access, leo-books and leo-costs use.
+           The first cut let the form run the pane's full width and a name
+           field 1,500 points wide reads as a mistake, not as generosity. -->
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <div class="flex flex-col gap-5 w-full max-w-2xl mx-auto px-4 pb-6">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium">Name</span>
+          <input id="new-name" bind="form.name" required autofocus
+                 placeholder="win-cad — letters, digits and dashes"
+                 aria-label="The new space's name" class="h-10 px-3 rounded-lg bg-surface">
+        </label>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-semibold text-muted uppercase">Operating system</span>
+          <div class="flex gap-1.5">
+            <a id="new-fam-windows" select="form.family=windows" selected="form.family=windows"
+               class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">Windows</a>
+            <a id="new-fam-linux" select="form.family=linux" selected="form.family=linux"
+               class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">Linux</a>
+            <a id="new-fam-bsd" select="form.family=bsd" selected="form.family=bsd"
+               class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">BSD</a>
+          </div>
+          <!-- `each` + `if` on one element asks the `if` of each item, which
+               narrows the catalog to the chosen family without a wrapper that
+               would eat the column's gap.
+
+               COMPARED AGAINST PAGE STATE, not against a server-computed
+               flag. `form.family` is ephemeral client state — it is not a
+               data param and never reaches `data()` — so an `in_family`
+               field in the payload could only ever describe the family the
+               LAST fetch happened to see. `if="$.key == {row.field}"` is in
+               the language for exactly this, and it costs no round trip when
+               somebody taps Linux. -->
+          <ul class="flex flex-col gap-0.5">
+            <li each="o in os_catalog" if="$.form.family == {o.family}" id="new-os-{o.id}" class="flex flex-col">
+              <a id="new-os-pick-{o.id}" select="form.os={o.id}" selected="form.os={o.id}"
+                 class="flex items-center gap-2 h-9 px-2.5 rounded-lg selected:bg-elevated">
+                <span class="flex-1 min-w-0 text-sm truncate">{o.label}</span>
+                <!-- Blank when the installer is already on the host: a status
+                     that is always fine is not information. -->
+                <span if="o.standing_label" class="shrink-0 text-xs text-muted">{o.standing_label}</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Windows only, both of them: a Linux space has no product key, and
+             a question that does not apply is a question the reader has to
+             work out the answer to. -->
+        <div if="$.form.family == windows" class="flex flex-col gap-2.5">
+          <p class="max-w-prose text-xs text-muted">
+            Windows Server allows several interactive sessions at once, so
+            several agents can each drive their own desktop on one guest;
+            Windows 10 and 11 allow one. Server installs as evaluation media,
+            and your key afterwards makes it the full edition.
+          </p>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">Windows product key</span>
+            <input id="new-key" bind="form.product_key"
+                   placeholder="Blank: installs with a generic key, activate later"
+                   aria-label="Windows product key" class="h-10 px-3 rounded-lg bg-surface">
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-semibold text-muted uppercase">Size</span>
+          <div class="flex gap-1.5">
+            <a id="new-cpu-4" select="form.vcpus=4" selected="form.vcpus=4" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">4 cores</a>
+            <a id="new-cpu-8" select="form.vcpus=8" selected="form.vcpus=8" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">8 cores</a>
+            <a id="new-cpu-16" select="form.vcpus=16" selected="form.vcpus=16" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">16 cores</a>
+            <a id="new-cpu-24" select="form.vcpus=24" selected="form.vcpus=24" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">24 cores</a>
+          </div>
+          <div class="flex gap-1.5">
+            <a id="new-mem-8" select="form.memory_mb=8192" selected="form.memory_mb=8192" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">8 GB</a>
+            <a id="new-mem-16" select="form.memory_mb=16384" selected="form.memory_mb=16384" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">16 GB</a>
+            <a id="new-mem-32" select="form.memory_mb=32768" selected="form.memory_mb=32768" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">32 GB</a>
+            <a id="new-mem-64" select="form.memory_mb=65536" selected="form.memory_mb=65536" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">64 GB</a>
+          </div>
+          <div class="flex gap-1.5">
+            <a id="new-disk-60" select="form.disk_gb=60" selected="form.disk_gb=60" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">60 GB</a>
+            <a id="new-disk-120" select="form.disk_gb=120" selected="form.disk_gb=120" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">120 GB</a>
+            <a id="new-disk-250" select="form.disk_gb=250" selected="form.disk_gb=250" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">250 GB</a>
+            <a id="new-disk-500" select="form.disk_gb=500" selected="form.disk_gb=500" class="flex-1 h-9 flex items-center justify-center rounded-lg text-sm bg-surface selected:bg-accent selected:text-on-accent">500 GB</a>
+          </div>
+        </div>
+
+        <!-- Only cards that can actually be handed over right now are
+             offered: a choice Create would refuse is a choice the form
+             should not list. `gpu_choices` is already cut that way. -->
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-semibold text-muted uppercase">Graphics</span>
+          <ul class="flex flex-col gap-0.5">
+            <li each="g in gpu_choices" id="new-gpu-{g.key}" class="flex flex-col">
+              <a id="new-gpu-pick-{g.key}" select="form.gpu={g.address}" selected="form.gpu={g.address}"
+                 class="flex items-center gap-2 h-9 px-2.5 rounded-lg selected:bg-elevated">
+                <span class="flex-1 min-w-0 text-sm truncate">{g.label}</span>
+                <span if="g.note" class="shrink-0 text-xs text-muted">{g.note}</span>
+              </a>
+            </li>
+          </ul>
+          </div>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- ═══ The Settings face ═══════════════════════════════════════════════
+       The host, as panes at the page gutter: what still needs doing to it,
+       what it is, what graphics it has, and which installers it holds.
+
+       Three columns on a wide window, one stack on a phone — the panes are
+       independent subjects, so they reflow rather than scroll sideways. -->
+  <section if="$.tab == settings" class="flex-1 min-w-0 min-h-0 flex flex-col lg:flex-row gap-2 overflow-y-auto lg:overflow-hidden">
+
+    <!-- ─── Host setup ─────────────────────────────────────────────────── -->
+    <div id="setup" class="flex-1 min-w-0 flex flex-col rounded-xl bg-canvas lg:min-h-0">
+      <header class="flex items-center gap-2.5 h-12 px-4 shrink-0">
+        <h2 class="flex-1 min-w-0 text-base font-semibold truncate">Host setup</h2>
+        <span if="setup_count_label" class="shrink-0 text-xs text-muted">{setup_count_label}</span>
+      </header>
+
+      <!-- The one root step, reported and never taken. It is the gate on
+           eight of the nine, so it leads the pane rather than sitting as
+           one more blocked row among them. -->
+      <div if="handover" class="flex flex-col gap-2 mx-3 mb-2 px-3.5 py-3 rounded-lg bg-surface">
+        <div class="flex items-center gap-2">
+          <img icon="key.fill" alt="" tint="orange" class="size-4 shrink-0 text-tint">
+          <span class="text-sm font-semibold">This needs your permission first</span>
+        </div>
+        <p class="max-w-prose text-xs text-secondary">{handover}</p>
+        <div class="flex items-center gap-2">
+          <span class="flex-1 min-w-0 px-2.5 py-2 rounded text-xs font-mono bg-elevated select-text line-clamp-2">{handover_command}</span>
+          <a id="setup-copy-handover" action="copyCommand" args="text={handover_command}"
+             aria-label="Copy the command that grants this"
+             class="shrink-0 size-8 flex items-center justify-center rounded-lg bg-elevated">
+            <img icon="doc.on.doc" alt="" class="size-3.5 text-secondary">
+          </a>
+        </div>
+        <p class="max-w-prose text-xs text-muted">
+          Run that in a terminal on the host, then come back. Leo won’t run it
+          for you — granting itself permissions isn’t something it should be
+          able to do.
+        </p>
+      </div>
+
+      <div class="flex-1 px-1.5 pb-2 lg:min-h-0 lg:overflow-y-auto">
+        <div if="!loaded" class="flex flex-col gap-2 px-1.5">
+          <span class="h-12 rounded-lg bg-surface"></span>
+          <span class="h-12 rounded-lg bg-surface"></span>
+          <span class="h-12 rounded-lg bg-surface"></span>
+        </div>
+        <ul class="flex flex-col">
+          <use template="statusrow" each="s in setup_rows" with="r=s list='step'"></use>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ─── What the host is, and its graphics ─────────────────────────── -->
+    <div class="flex flex-col gap-2 lg:w-80 lg:shrink-0 lg:min-h-0">
+
+      <div id="facts" class="flex flex-col rounded-xl bg-canvas shrink-0">
+        <header class="flex items-center h-12 px-4 shrink-0">
+          <h2 class="flex-1 min-w-0 text-base font-semibold truncate">Host</h2>
+        </header>
+        <div class="flex flex-col gap-1.5 px-4 pb-4">
+          <div if="!loaded" class="flex flex-col gap-2">
+            <span class="h-3.5 rounded bg-surface"></span>
+            <span class="h-3.5 rounded bg-surface"></span>
+            <span class="h-3.5 rounded bg-surface"></span>
+          </div>
+          <div each="f in host_facts" class="flex items-center gap-3">
+            <span class="shrink-0 text-xs text-muted">{f.label}</span>
+            <span class="flex-1"></span>
+            <span class="min-w-0 text-xs font-mono truncate select-text">{f.value}</span>
+          </div>
+          <!-- Why it cannot be read. Loudest thing in the pane when it is
+               the only thing the pane can say. -->
+          <div if="unreachable_reason" class="flex items-start gap-2 mt-1 px-3 py-2.5 rounded-lg bg-surface">
+            <img icon="wifi.exclamationmark" alt="" tint="orange" class="size-4 shrink-0 mt-0.5 text-tint">
+            <span class="flex-1 min-w-0 text-xs text-secondary select-text">{unreachable_reason}</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="gpus" class="flex-1 flex flex-col rounded-xl bg-canvas lg:min-h-0">
+        <header class="flex items-center h-12 px-4 shrink-0">
+          <h2 class="flex-1 min-w-0 text-base font-semibold truncate">Graphics</h2>
+        </header>
+        <div class="flex-1 px-1.5 pb-2 lg:min-h-0 lg:overflow-y-auto">
+          <ul class="flex flex-col">
+            <use template="statusrow" each="g in gpu_rows" with="r=g list='gpu'"></use>
+          </ul>
+          <div if="no_gpus" class="flex flex-col items-center gap-2 px-6 py-10">
+            <img icon="cpu" alt="" class="size-8 text-muted">
+            <span class="text-sm font-semibold text-center">No graphics devices</span>
+            <span class="max-w-prose text-xs text-muted text-center">
+              Nothing on the PCI bus reports itself as a display adapter.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Installers ─────────────────────────────────────────────────── -->
+    <div id="installers" class="flex-1 min-w-0 flex flex-col rounded-xl bg-canvas lg:min-h-0">
+      <header class="flex items-center h-12 px-4 shrink-0">
+        <h2 class="flex-1 min-w-0 text-base font-semibold truncate">Installers</h2>
+      </header>
+      <p class="max-w-prose px-4 pb-2 text-xs text-muted">{installer_hint}</p>
+      <div class="flex-1 px-1.5 pb-2 lg:min-h-0 lg:overflow-y-auto">
+        <ul class="flex flex-col">
+          <use template="statusrow" each="i in installer_rows" with="r=i list='iso'"></use>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>

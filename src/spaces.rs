@@ -61,12 +61,13 @@ impl State {
         }
     }
 
-    pub fn color(&self) -> &'static str {
+    /// A tint name the HTML subset knows — see `Facts::status_tint`.
+    pub fn tint(&self) -> &'static str {
         match self {
-            Self::Running => "#30d158",
-            Self::Paused => "#ff9f0a",
-            Self::Shutoff => "#98989d",
-            Self::Crashed | Self::Other => "#ff453a",
+            Self::Running => "green",
+            Self::Paused => "amber",
+            Self::Shutoff => "gray",
+            Self::Crashed | Self::Other => "red",
         }
     }
 

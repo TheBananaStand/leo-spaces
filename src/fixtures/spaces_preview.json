@@ -1,0 +1,270 @@
+{
+  "loaded": true,
+  "host_tint": "amber",
+  "host_status_label": "Needs setting up",
+  "host_label": "leo",
+  "space_count": "3",
+  "space_count_label": "3 machines",
+  "setup_count": "8",
+  "setup_count_label": "8 left of 9",
+  "has_rows": true,
+  "board_empty": false,
+  "no_matches": false,
+  "no_gpus": false,
+  "query": "",
+  "handover": "Hypervisor setup is root work. One command installs the admin wrapper and the single sudoers rule that permits it; everything here becomes applicable from this screen after that.",
+  "handover_command": "sudo bash /home/scott/leo-spaces/scripts/install-admin-wrapper.sh",
+  "installer_hint": "Windows Server downloads as Microsoft's evaluation media, and your key after install makes it the full edition. Windows 10 and 11 have no stable download link, so their images are brought by hand.",
+  "unreachable_reason": "",
+  "rows": [
+    {
+      "id": "space-engineering",
+      "title": "engineering",
+      "subtitle": "8 vCPU · 16 GB · GPU",
+      "trailing": "192.168.1.84",
+      "os_chip": "Windows Server 2022",
+      "os_symbol": "server.rack",
+      "art_tint": "blue",
+      "tint": "green",
+      "badge": "Running",
+      "gpu_chip": "RX 6700 XT",
+      "admin_line": "leo / 7Kq2-vn4T-9mZx",
+      "has_console": true,
+      "on": true,
+      "off": false,
+      "trailing_label": "192.168.1.84",
+      "admin_label": "leo / 7Kq2-vn4T-9mZx"
+    },
+    {
+      "id": "space-win-cad",
+      "title": "win-cad",
+      "subtitle": "16 vCPU · 32 GB",
+      "trailing": "",
+      "os_chip": "Windows 11",
+      "os_symbol": "pc",
+      "art_tint": "teal",
+      "tint": "gray",
+      "badge": "Off",
+      "gpu_chip": "",
+      "admin_line": "leo / Lp8w-3dRn-Qx51",
+      "has_console": false,
+      "on": false,
+      "off": true,
+      "trailing_label": "—",
+      "admin_label": "leo / Lp8w-3dRn-Qx51"
+    },
+    {
+      "id": "space-buildbox",
+      "title": "buildbox",
+      "subtitle": "4 vCPU · 8 GB",
+      "trailing": "192.168.1.91",
+      "os_chip": "Ubuntu 24.04",
+      "os_symbol": "terminal",
+      "art_tint": "orange",
+      "tint": "green",
+      "badge": "Running",
+      "gpu_chip": "",
+      "admin_line": "",
+      "has_console": true,
+      "on": true,
+      "off": false,
+      "trailing_label": "192.168.1.91",
+      "admin_label": "—"
+    }
+  ],
+  "setup_rows": [
+    {
+      "id": "packages",
+      "title": "Hypervisor packages",
+      "tint": "red",
+      "badge": "Blocked",
+      "badge_tint": "red",
+      "subtitle": "Hypervisor setup is root work — run the admin wrapper above and this becomes applicable.",
+      "trailing": "",
+      "command": "sudo pacman -S --needed --noconfirm qemu-full libvirt virt-install edk2-ovmf swtpm dnsmasq dmidecode",
+      "copy_only": true,
+      "apply_direct": false,
+      "apply_boot": false
+    },
+    {
+      "id": "daemon",
+      "title": "libvirt service",
+      "tint": "amber",
+      "badge": "Pending",
+      "badge_tint": "amber",
+      "subtitle": "Enables and starts libvirt so it survives a reboot.",
+      "trailing": "",
+      "command": "",
+      "copy_only": false,
+      "apply_direct": true,
+      "apply_boot": false
+    },
+    {
+      "id": "iommu",
+      "title": "IOMMU",
+      "tint": "green",
+      "badge": "",
+      "badge_tint": "green",
+      "subtitle": "Required before any device can be isolated for one guest.",
+      "trailing": "",
+      "command": "",
+      "copy_only": false,
+      "apply_direct": false,
+      "apply_boot": false
+    },
+    {
+      "id": "vfio-0000-0b-00-0",
+      "title": "Pass through Radeon RX 6700 XT",
+      "tint": "red",
+      "badge": "Blocked",
+      "badge_tint": "red",
+      "subtitle": "It is the host's only display — passing it through leaves the console dark.",
+      "trailing": "reboot",
+      "command": "",
+      "copy_only": false,
+      "apply_direct": false,
+      "apply_boot": true
+    }
+  ],
+  "gpu_rows": [
+    {
+      "id": "gpu-0000:0b:00.0",
+      "title": "Radeon RX 6700 XT",
+      "tint": "gray",
+      "badge": "Host display",
+      "badge_tint": "gray",
+      "subtitle": "The display the host itself uses. Passing it to a guest would leave the console dark, so it is not offered.",
+      "trailing": "0000:0b:00.0"
+    }
+  ],
+  "installer_rows": [
+    {
+      "id": "win2k22",
+      "title": "Windows Server 2022",
+      "tint": "green",
+      "badge": "",
+      "badge_tint": "green",
+      "subtitle": "win2k22.iso",
+      "trailing": "5.1 GB",
+      "can_fetch": false,
+      "staged": false,
+      "bring": false,
+      "path": ""
+    },
+    {
+      "id": "ubuntu24.04",
+      "title": "Ubuntu 24.04",
+      "tint": "gray",
+      "badge": "",
+      "badge_tint": "gray",
+      "subtitle": "Not on the host yet. Downloads to ubuntu24.04.iso",
+      "trailing": "",
+      "can_fetch": true,
+      "staged": false,
+      "bring": false,
+      "path": ""
+    },
+    {
+      "id": "win11",
+      "title": "Windows 11",
+      "tint": "gray",
+      "badge": "",
+      "badge_tint": "gray",
+      "subtitle": "No stable download link — put the image at /var/lib/leo/spaces-import/win11.iso",
+      "trailing": "",
+      "can_fetch": false,
+      "staged": false,
+      "bring": true,
+      "path": "/var/lib/leo-spaces/iso/win11.iso"
+    },
+    {
+      "id": "debian13",
+      "title": "Debian 13",
+      "tint": "amber",
+      "badge": "Staged",
+      "badge_tint": "amber",
+      "subtitle": "4.0 GB waiting in /var/lib/leo/spaces-import — Import adopts it",
+      "trailing": "",
+      "can_fetch": false,
+      "staged": true,
+      "bring": false,
+      "path": ""
+    }
+  ],
+  "host_facts": [
+    {
+      "label": "Host",
+      "value": "local"
+    },
+    {
+      "label": "System",
+      "value": "Arch Linux"
+    },
+    {
+      "label": "Kernel",
+      "value": "7.3.3-1-cachyos"
+    },
+    {
+      "label": "CPU",
+      "value": "AMD Ryzen 7 2700"
+    },
+    {
+      "label": "Threads",
+      "value": "16"
+    },
+    {
+      "label": "Memory",
+      "value": "31 GB"
+    },
+    {
+      "label": "Disk free",
+      "value": "203 GB"
+    },
+    {
+      "label": "IOMMU",
+      "value": "25 groups"
+    },
+    {
+      "label": "libvirt",
+      "value": "not installed"
+    },
+    {
+      "label": "Privilege",
+      "value": "none"
+    }
+  ],
+  "os_catalog": [
+    {
+      "id": "win2k22",
+      "label": "Windows Server 2022",
+      "standing_label": "",
+      "family": "windows"
+    },
+    {
+      "id": "win2k25",
+      "label": "Windows Server 2025",
+      "standing_label": "download in Settings",
+      "family": "windows"
+    },
+    {
+      "id": "win11",
+      "label": "Windows 11",
+      "standing_label": "needs the ISO",
+      "family": "windows"
+    },
+    {
+      "id": "ubuntu24.04",
+      "label": "Ubuntu 24.04",
+      "standing_label": "",
+      "family": "linux"
+    }
+  ],
+  "gpu_choices": [
+    {
+      "key": "none",
+      "address": "",
+      "label": "No GPU — emulated display",
+      "note": ""
+    }
+  ]
+}
