@@ -78,10 +78,11 @@ const DEFAULT_PAGE: &str = "spaces";
 #[derive(Deserialize)]
 pub struct DataQuery {
     page: Option<String>,
-    /// The rail's search box, forwarded by the client because `query` is in
-    /// the page's `dataParams`. Absent on the first load and whenever the box
-    /// is empty, which is the same thing as far as the cut is concerned.
-    query: Option<String>,
+    /// The **applied** filter, forwarded by the client because `qa` — and
+    /// not the field's own buffer — is the page's one `dataParams` key.
+    /// Absent on the first load and whenever the box is empty, which is the
+    /// same thing as far as the cut is concerned.
+    qa: Option<String>,
 }
 
 /// The page tree, keyed by page path — the shape the hub stores as a
@@ -115,7 +116,7 @@ pub async fn data_handler(
 ) -> Result<Json<Value>, crate::error::Error> {
     match q.page.as_deref().unwrap_or(DEFAULT_PAGE) {
         "" | DEFAULT_PAGE => Ok(Json(
-            data(&s, c.is_admin, q.query.as_deref().unwrap_or_default()).await,
+            data(&s, c.is_admin, q.qa.as_deref().unwrap_or_default()).await,
         )),
         other => Err(crate::error::Error::Other(format!(
             "spaces has no page '{other}' — this package serves only '{DEFAULT_PAGE}'"
@@ -158,6 +159,26 @@ pub const SPACES_MARKUP: &str = include_str!("spaces.html");
 /// page can tell "no machines" from "nothing matched what you typed".
 pub const QUERY: &str = "query";
 
+/// The filter the board is ACTUALLY cut by, and the page's one data param.
+///
+/// Two keys, not one, and the split is a ruling (arbiter 107, 2026-11-25)
+/// over a measured defect: `query` was the field's buffer *and* the data
+/// param, so `type="search"`'s debounce fired a whole-page reload on every
+/// settled keystroke — and this page's payload is `tokio::join!(probe,
+/// list)` over SSH at ~345 ms, feeding the rail, the setup plan, the GPU
+/// rows and the installer rows as well as the board. Typing an eight-letter
+/// machine name churned the entire screen eight times.
+///
+/// So `query` is the buffer nothing refetches on, and `applyFilter` — a
+/// `change` on the field, which fires a moment after typing STOPS — writes
+/// this one. The same shape as `leo-code`'s `q`/`qa` (`ide.rs:728`).
+///
+/// **The payload's own `query` echo must stay the APPLIED filter.** The
+/// no-match sentence quotes it ("Nothing matches ..."), and echoing the
+/// buffer instead would quote characters the board was never cut on — a
+/// wrong answer wearing a right one's clothes.
+pub const APPLIED: &str = "qa";
+
 fn screen() -> Value {
     json!({
         "kind": "html",
@@ -182,10 +203,15 @@ fn screen() -> Value {
         "ephemeralState": [
             "creating", "form.name", "form.family", "form.os",
             "form.vcpus", "form.memory_mb", "form.disk_gb", "form.gpu",
-            "form.product_key", "pair_code"
+            "form.product_key", "pair_code",
+            // The search, both halves. Neither was declared before, which in
+            // the tree reddens `every_descriptor_surface_is_addressable`:
+            // `dataParams` is one of the props whose keys must be declared,
+            // and only these two lists declare anything.
+            QUERY, APPLIED
         ],
         // `query` travels, so the board that arrives is the board that draws.
-        "dataParams": [QUERY],
+        "dataParams": [APPLIED],
         "assistant": {
             "app": "Spaces",
             "placeholder": "Ask about your machines…",
@@ -226,7 +252,13 @@ fn actions() -> Value {
             { "kind": "setState", "key": "form.name", "value": "" },
             { "kind": "setState", "key": "creating", "value": "1" }
         ],
-        "clearSearch": { "kind": "setState", "key": QUERY, "value": "" },
+        "clearSearch": [
+            { "kind": "setState", "key": QUERY, "value": "" },
+            { "kind": "setState", "key": APPLIED, "value": "" }
+        ],
+        // `change` on a `type="search"` fires A MOMENT AFTER TYPING STOPS, so
+        // this is the one write that costs a fetch — see `APPLIED`.
+        "applyFilter": { "kind": "setState", "key": APPLIED, "value": "{args.value}" },
 
         // ── a machine ──
         // In place, not in a window. `openWindow` routes through
